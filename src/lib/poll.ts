@@ -76,11 +76,40 @@ export async function pollSource(source: Source): Promise<SourceResult> {
   return result;
 }
 
-/** Poll every enabled source (sequentially per source, sources in parallel), then prune. */
+const PER_HOST_GAP_MS = 2000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Poll every enabled source, then prune. Hosts run in parallel, but sources on the same host
+ * run one at a time with a gap: Reddit 429s when three subreddits are hit at once from one IP.
+ */
 export async function pollAll(): Promise<{ results: SourceResult[]; pruned: number }> {
   const db = getDb();
   const enabled = await db.select().from(sources).where(eq(sources.enabled, true));
-  const results = await Promise.all(enabled.map(pollSource));
+  const byHost = new Map<string, Source[]>();
+  for (const s of enabled) {
+    const h = hostOf(s.url);
+    byHost.set(h, [...(byHost.get(h) ?? []), s]);
+  }
+  const perHost = await Promise.all(
+    [...byHost.values()].map(async (group) => {
+      const out: SourceResult[] = [];
+      for (const [i, s] of group.entries()) {
+        if (i > 0) await sleep(PER_HOST_GAP_MS);
+        out.push(await pollSource(s));
+      }
+      return out;
+    }),
+  );
+  const results = perHost.flat().sort((a, b) => a.sourceId - b.sourceId);
   const pruned = await pruneOld();
   return { results, pruned };
 }

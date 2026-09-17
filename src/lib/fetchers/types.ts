@@ -13,12 +13,23 @@ export type Fetcher = (source: Source) => Promise<RawItem[]>;
 
 export const USER_AGENT = "toolmana/0.1 (+personal news reader; contact via repo)";
 
-export async function fetchText(url: string, accept = "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.5, */*;q=0.1"): Promise<string> {
+const ACCEPT = "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.5, */*;q=0.1";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** GET with a real User-Agent, a 20s timeout, and two retries on 429/5xx honouring Retry-After (capped at 30s). */
+export async function fetchText(url: string, attempt = 0): Promise<string> {
   const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT, Accept: accept },
+    headers: { "User-Agent": USER_AGENT, Accept: ACCEPT },
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
+  if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+    const retryAfter = Number(res.headers.get("retry-after"));
+    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 5000 * (attempt + 1);
+    await sleep(Math.min(wait, 30_000));
+    return fetchText(url, attempt + 1);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
   return res.text();
 }
