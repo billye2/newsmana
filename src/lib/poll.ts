@@ -2,7 +2,9 @@ import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { items, sources, type Source } from "@/db/schema";
 import { canonicalUrl } from "./canonical";
-import { fetchers } from "./fetchers";
+import { fetchers, type RawItem } from "./fetchers";
+import { parseFeed } from "./fetchers/rss";
+import { fetchText } from "./fetchers/types";
 
 export const RETENTION_DAYS = 30;
 
@@ -14,12 +16,18 @@ export type SourceResult = {
   error?: string;
 };
 
-/** Fetch one source and upsert its items. Never throws: errors land in sources.last_error. */
-export async function pollSource(source: Source): Promise<SourceResult> {
+/**
+ * Fetch one source and upsert its items. Never throws: errors land in sources.last_error.
+ * `load` defaults to the source's fetcher; the Reddit multireddit path passes pre-fetched items.
+ */
+export async function pollSource(
+  source: Source,
+  load: () => Promise<RawItem[]> = () => fetchers[source.kind](source),
+): Promise<SourceResult> {
   const db = getDb();
   const result: SourceResult = { sourceId: source.id, name: source.name, fetched: 0, inserted: 0 };
   try {
-    const raw = await fetchers[source.kind](source);
+    const raw = await load();
     result.fetched = raw.length;
 
     // Dedupe within the batch: ON CONFLICT DO UPDATE cannot touch the same row twice.
@@ -79,6 +87,40 @@ export async function pollSource(source: Source): Promise<SourceResult> {
 const PER_HOST_GAP_MS = 2000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+function subredditOf(source: Source): string | null {
+  const fromConfig = source.config.subreddit;
+  if (typeof fromConfig === "string" && fromConfig) return fromConfig;
+  return /\/r\/(\w+)/.exec(source.url)?.[1] ?? null;
+}
+
+/**
+ * Reddit rate-limits unauthenticated requests per IP, and Vercel's egress IPs are shared,
+ * so three subreddit fetches per run failed one at a time. A multireddit URL fetches all of
+ * them in ONE request; entries carry their subreddit as a category, so they split back cleanly.
+ */
+async function pollRedditCombined(group: Source[]): Promise<SourceResult[]> {
+  const subs = group.map(subredditOf);
+  if (subs.some((s) => !s)) {
+    // Something in the group isn't a plain subreddit; fall back to one-at-a-time.
+    const out: SourceResult[] = [];
+    for (const [i, s] of group.entries()) {
+      if (i > 0) await sleep(PER_HOST_GAP_MS);
+      out.push(await pollSource(s));
+    }
+    return out;
+  }
+  const url = `https://www.reddit.com/r/${subs.join("+")}/hot/.rss?limit=${Math.min(100, 25 * subs.length)}`;
+  const combined = fetchText(url).then(parseFeed);
+  return Promise.all(
+    group.map((s, i) =>
+      pollSource(s, async () => {
+        const sub = subs[i]!.toLowerCase();
+        return (await combined).filter((r) => r.meta?.categories?.some((c) => c.toLowerCase() === sub));
+      }),
+    ),
+  );
+}
+
 function hostOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -100,7 +142,8 @@ export async function pollAll(): Promise<{ results: SourceResult[]; pruned: numb
     byHost.set(h, [...(byHost.get(h) ?? []), s]);
   }
   const perHost = await Promise.all(
-    [...byHost.values()].map(async (group) => {
+    [...byHost.entries()].map(async ([host, group]) => {
+      if (host === "reddit.com" && group.length > 1) return pollRedditCombined(group);
       const out: SourceResult[] = [];
       for (const [i, s] of group.entries()) {
         if (i > 0) await sleep(PER_HOST_GAP_MS);

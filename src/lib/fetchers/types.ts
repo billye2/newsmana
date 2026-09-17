@@ -17,16 +17,16 @@ const ACCEPT = "application/rss+xml, application/atom+xml, application/xml, text
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** GET with a real User-Agent, a 20s timeout, and two retries on 429/5xx honouring Retry-After (capped at 30s). */
+/** GET with a real User-Agent, a 20s timeout, and three retries on 429/5xx honouring Retry-After (10s, 20s, 30s otherwise). */
 export async function fetchText(url: string, attempt = 0): Promise<string> {
   const res = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, Accept: ACCEPT },
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
-  if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+  if ((res.status === 429 || res.status >= 500) && attempt < 3) {
     const retryAfter = Number(res.headers.get("retry-after"));
-    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 5000 * (attempt + 1);
+    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 10_000 * (attempt + 1);
     await sleep(Math.min(wait, 30_000));
     return fetchText(url, attempt + 1);
   }

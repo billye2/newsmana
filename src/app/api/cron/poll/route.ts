@@ -3,9 +3,10 @@ import { ensureSeeded } from "@/db/seed";
 import { pollAll } from "@/lib/poll";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+// Retries with backoff can take a while per source; Pro allows up to 300s.
+export const maxDuration = 300;
 
-/** Invoked by Vercel Cron every 30 minutes. Vercel sends CRON_SECRET as a bearer token. */
+/** Invoked by Vercel Cron every 4 hours. Vercel sends CRON_SECRET as a bearer token. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 500 });
