@@ -1,0 +1,81 @@
+"use client";
+
+import { useTransition } from "react";
+import { markRead, markUnread, toggleSave } from "@/app/actions";
+import type { TimelineItem } from "@/lib/queries";
+import { timeAgo } from "@/lib/time";
+
+export function ItemCard({ item }: { item: TimelineItem }) {
+  const [, start] = useTransition();
+  const m = item.meta;
+  const isRead = !!item.readAt;
+
+  return (
+    <li
+      className={`group flex gap-3 border-b border-zinc-200 px-3 py-3 dark:border-zinc-800 ${
+        item.status === "matched" ? "bg-amber-50/60 dark:bg-amber-950/20" : ""
+      } ${isRead ? "opacity-60" : ""}`}
+    >
+      {m.thumbnail && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={m.thumbnail} alt="" className="mt-1 h-14 w-20 shrink-0 rounded object-cover" loading="lazy" />
+      )}
+      <div className="min-w-0 flex-1">
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => {
+            if (!isRead) start(() => markRead(item.id));
+          }}
+          className="block text-[15px] font-medium leading-snug text-zinc-900 hover:underline dark:text-zinc-100"
+        >
+          {item.titleParts.map((p, i) =>
+            p.hit ? (
+              <mark key={i} className="rounded bg-amber-200 px-0.5 text-inherit dark:bg-amber-700/60">
+                {p.text}
+              </mark>
+            ) : (
+              <span key={i}>{p.text}</span>
+            ),
+          )}
+        </a>
+        {item.summary && item.status !== "hidden" && (
+          <p className="mt-0.5 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{item.summary}</p>
+        )}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+          <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+            {item.sourceName}
+          </span>
+          <span>{timeAgo(item.publishedAt)}</span>
+          {m.points != null && <span>{m.points} pts</span>}
+          {m.views != null && <span>{Intl.NumberFormat().format(m.views)} views</span>}
+          {m.commentsUrl && (
+            <a href={m.commentsUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              {m.comments != null ? `${m.comments} comments` : "comments"}
+            </a>
+          )}
+          {item.status === "hidden" && <span className="text-red-600">muted: {item.hits.join(", ")}</span>}
+          <span className="ml-auto flex gap-2">
+            <button
+              type="button"
+              onClick={() => start(() => toggleSave(item.id))}
+              className={`hover:text-amber-600 ${item.savedAt ? "text-amber-500" : ""}`}
+              title={item.savedAt ? "Unsave" : "Save"}
+            >
+              {item.savedAt ? "★" : "☆"}
+            </button>
+            <button
+              type="button"
+              onClick={() => start(() => (isRead ? markUnread(item.id) : markRead(item.id)))}
+              className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              title={isRead ? "Mark unread" : "Mark read"}
+            >
+              {isRead ? "↺" : "✓"}
+            </button>
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}

@@ -1,0 +1,122 @@
+import { getDb } from "@/db";
+import { keywords } from "@/db/schema";
+import { ensureSeeded } from "@/db/seed";
+import { loadAllSources } from "@/lib/queries";
+import { timeAgo } from "@/lib/time";
+import { addKeyword, addSource, deleteKeyword, deleteSource, fetchNow, toggleKeyword, toggleSource } from "../actions";
+
+export const dynamic = "force-dynamic";
+
+const btn = "rounded border border-zinc-300 px-2 py-0.5 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800";
+const input = "rounded border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700";
+
+export default async function Settings() {
+  await ensureSeeded();
+  const [srcs, kws] = await Promise.all([loadAllSources(), getDb().select().from(keywords).orderBy(keywords.term)]);
+  const favorites = kws.filter((k) => k.kind === "favorite");
+  const negatives = kws.filter((k) => k.kind === "negative");
+
+  return (
+    <div className="space-y-8">
+      <section>
+        <h1 className="mb-2 text-lg font-semibold">Keywords</h1>
+        <p className="mb-3 text-sm text-zinc-500">
+          Favorites float matching items to the top. Negatives hide them. Negative wins. Whole-word, case-insensitive,
+          quote a phrase like <code>&quot;vision pro&quot;</code>.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <KeywordList title="Favorites" rows={favorites} kind="favorite" />
+          <KeywordList title="Negatives" rows={negatives} kind="negative" />
+        </div>
+      </section>
+
+      <section>
+        <h1 className="mb-2 text-lg font-semibold">Sources</h1>
+        <form action={addSource} className="mb-3 flex flex-wrap items-center gap-2">
+          <input name="name" placeholder="Name" required className={input} />
+          <input
+            name="url"
+            placeholder="Feed URL, or a YouTube channel / subreddit page"
+            required
+            className={`${input} min-w-0 flex-1`}
+          />
+          <select name="kind" className={input} defaultValue="rss">
+            <option value="rss">rss</option>
+            <option value="scrape" disabled>
+              scrape (v2)
+            </option>
+          </select>
+          <button className={btn}>Add</button>
+        </form>
+        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          {srcs.map((s) => (
+            <li key={s.id} className={`px-3 py-2 text-sm ${s.enabled ? "" : "opacity-50"}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{s.name}</span>
+                <span className="rounded bg-zinc-100 px-1.5 text-xs dark:bg-zinc-800">{s.kind}</span>
+                <span className="text-xs text-zinc-500">
+                  {s.lastFetchedAt ? `fetched ${timeAgo(s.lastFetchedAt)} ago` : "never fetched"}
+                </span>
+                <span className="ml-auto flex gap-1">
+                  <form action={fetchNow}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <button className={btn}>fetch now</button>
+                  </form>
+                  <form action={toggleSource}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <input type="hidden" name="enabled" value={String(!s.enabled)} />
+                    <button className={btn}>{s.enabled ? "disable" : "enable"}</button>
+                  </form>
+                  <form action={deleteSource}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <button className={`${btn} text-red-600`}>delete</button>
+                  </form>
+                </span>
+              </div>
+              <div className="truncate text-xs text-zinc-500">{s.url}</div>
+              {s.lastError && <div className="mt-1 text-xs text-red-600">{s.lastError}</div>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function KeywordList({
+  title,
+  rows,
+  kind,
+}: {
+  title: string;
+  rows: (typeof keywords.$inferSelect)[];
+  kind: "favorite" | "negative";
+}) {
+  return (
+    <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+      <h2 className="mb-2 text-sm font-semibold">{title}</h2>
+      <form action={addKeyword} className="mb-2 flex gap-2">
+        <input type="hidden" name="kind" value={kind} />
+        <input name="term" placeholder="term or &quot;phrase&quot;" required className={`${input} min-w-0 flex-1`} />
+        <button className={btn}>Add</button>
+      </form>
+      <ul className="space-y-1">
+        {rows.length === 0 && <li className="text-xs text-zinc-500">none</li>}
+        {rows.map((k) => (
+          <li key={k.id} className={`flex items-center gap-2 text-sm ${k.enabled ? "" : "line-through opacity-50"}`}>
+            <span className="flex-1">{k.term}</span>
+            <form action={toggleKeyword}>
+              <input type="hidden" name="id" value={k.id} />
+              <input type="hidden" name="enabled" value={String(!k.enabled)} />
+              <button className={btn}>{k.enabled ? "off" : "on"}</button>
+            </form>
+            <form action={deleteKeyword}>
+              <input type="hidden" name="id" value={k.id} />
+              <button className={`${btn} text-red-600`}>×</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

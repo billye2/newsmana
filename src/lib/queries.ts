@@ -1,0 +1,120 @@
+import { and, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { getDb } from "@/db";
+import { items, keywords, sources, type ItemMeta } from "@/db/schema";
+import { classify, compileRules, type CompiledRules, type MatchStatus } from "./match";
+import { RETENTION_DAYS } from "./poll";
+
+export type TitlePart = { text: string; hit: boolean };
+
+export type TimelineItem = {
+  id: number;
+  url: string;
+  title: string;
+  titleParts: TitlePart[];
+  summary: string | null;
+  publishedAt: string | null;
+  readAt: string | null;
+  savedAt: string | null;
+  sourceId: number;
+  sourceName: string;
+  meta: ItemMeta;
+  status: MatchStatus;
+  hits: string[];
+};
+
+export type Timeline = {
+  matched: TimelineItem[];
+  plain: TimelineItem[];
+  hidden: TimelineItem[];
+  sources: { id: number; name: string; count: number }[];
+};
+
+export async function loadRules(): Promise<CompiledRules> {
+  const db = getDb();
+  const rows = await db.select().from(keywords).where(eq(keywords.enabled, true));
+  return compileRules(rows);
+}
+
+/** Split a title into highlighted/plain segments for every favorite that fired. */
+export function splitTitle(title: string, rules: CompiledRules, status: MatchStatus): TitlePart[] {
+  if (status !== "matched") return [{ text: title, hit: false }];
+  const spans: [number, number][] = [];
+  for (const { re } of rules.favorites) {
+    const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+    for (const m of title.matchAll(g)) spans.push([m.index, m.index + m[0].length]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  const parts: TitlePart[] = [];
+  let cursor = 0;
+  for (const [s, e] of spans) {
+    if (s < cursor) continue;
+    if (s > cursor) parts.push({ text: title.slice(cursor, s), hit: false });
+    parts.push({ text: title.slice(s, e), hit: true });
+    cursor = e;
+  }
+  if (cursor < title.length) parts.push({ text: title.slice(cursor), hit: false });
+  return parts;
+}
+
+export async function loadTimeline(opts: {
+  sourceId?: number;
+  show: "unread" | "all" | "saved";
+  limit?: number;
+}): Promise<Timeline> {
+  const db = getDb();
+  const rules = await loadRules();
+  const cutoff = new Date(Date.now() - RETENTION_DAYS * 86_400_000);
+
+  const where = [];
+  if (opts.show === "saved") where.push(isNotNull(items.savedAt));
+  else {
+    where.push(gt(items.publishedAt, cutoff));
+    if (opts.show === "unread") where.push(isNull(items.readAt));
+  }
+  if (opts.sourceId) where.push(eq(items.sourceId, opts.sourceId));
+
+  const rows = await db
+    .select({
+      id: items.id,
+      url: items.url,
+      title: items.title,
+      summary: items.summary,
+      publishedAt: items.publishedAt,
+      readAt: items.readAt,
+      savedAt: items.savedAt,
+      sourceId: items.sourceId,
+      sourceName: sources.name,
+      meta: items.meta,
+    })
+    .from(items)
+    .innerJoin(sources, eq(sources.id, items.sourceId))
+    .where(and(...where))
+    .orderBy(desc(items.publishedAt))
+    .limit(opts.limit ?? 400);
+
+  const out: Timeline = { matched: [], plain: [], hidden: [], sources: [] };
+  const perSource = new Map<number, { id: number; name: string; count: number }>();
+  for (const r of rows) {
+    const c = classify(r, rules);
+    const item: TimelineItem = {
+      ...r,
+      publishedAt: r.publishedAt?.toISOString() ?? null,
+      readAt: r.readAt?.toISOString() ?? null,
+      savedAt: r.savedAt?.toISOString() ?? null,
+      titleParts: splitTitle(r.title, rules, c.status),
+      status: c.status,
+      hits: c.hits,
+    };
+    out[c.status].push(item);
+    const s = perSource.get(r.sourceId) ?? { id: r.sourceId, name: r.sourceName, count: 0 };
+    if (c.status !== "hidden") s.count++;
+    perSource.set(r.sourceId, s);
+  }
+  out.sources = [...perSource.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return out;
+}
+
+export async function loadAllSources() {
+  const db = getDb();
+  return db.select().from(sources).orderBy(sources.name);
+}
