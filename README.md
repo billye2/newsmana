@@ -21,6 +21,8 @@ with the Vercel account).
   to its feed URL.
 - Appearance: theme (system/light/dark), text size, thumbnails on/off. Stored in cookies per
   browser, rendered server-side so there is no flash.
+- Touch grass: a button in Settings locks the timeline and Saved pages for 30 minutes behind a
+  countdown. No early unlock; it is a cookie, so it applies to the browser you tapped it in.
 - Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 30-day
   retention; saved items are kept.
 - Reddit sources are fetched as one multireddit request per run because Reddit rate-limits

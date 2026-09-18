@@ -1,15 +1,33 @@
+import { Blocked } from "@/components/Blocked";
 import { Timeline } from "@/components/Timeline";
-import { getShowThumbnails } from "@/lib/prefs";
+import { getBlock, getShowThumbnails } from "@/lib/prefs";
 import { loadTimeline } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 type Search = { source?: string; show?: string };
 
-export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Search>;
+}) {
+  const block = await getBlock();
+  if (block) return <Blocked until={block.until} />;
   const sp = await searchParams;
   const sourceId = Number(sp.source) || undefined;
   const show = sp.show === "all" ? "all" : "unread";
-  const [data, showThumbnails] = await Promise.all([loadTimeline({ sourceId, show }), getShowThumbnails()]);
-  return <Timeline data={data} basePath="/" sourceId={sourceId} show={show} showThumbnails={showThumbnails} />;
+  const [data, showThumbnails] = await Promise.all([
+    loadTimeline({ sourceId, show }),
+    getShowThumbnails(),
+  ]);
+  return (
+    <Timeline
+      data={data}
+      basePath="/"
+      sourceId={sourceId}
+      show={show}
+      showThumbnails={showThumbnails}
+    />
+  );
 }

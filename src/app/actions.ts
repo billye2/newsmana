@@ -3,12 +3,23 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { items, keywords, sources } from "@/db/schema";
 import { fetchText } from "@/lib/fetchers/types";
 import { normaliseTerm } from "@/lib/match";
 import { pollSource } from "@/lib/poll";
-import { DEFAULT_FONT_SIZE, FONT_COOKIE, getFontSize, isTheme, stepFontSize, THEME_COOKIE, THUMBS_COOKIE } from "@/lib/prefs";
+import {
+  BLOCK_COOKIE,
+  BLOCK_MINUTES,
+  DEFAULT_FONT_SIZE,
+  FONT_COOKIE,
+  getFontSize,
+  isTheme,
+  stepFontSize,
+  THEME_COOKIE,
+  THUMBS_COOKIE,
+} from "@/lib/prefs";
 
 function revalidateAll() {
   revalidatePath("/");
@@ -23,7 +34,12 @@ export async function setTheme(formData: FormData) {
   if (!isTheme(theme)) return;
   const jar = await cookies();
   if (theme === "system") jar.delete(THEME_COOKIE);
-  else jar.set(THEME_COOKIE, theme, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  else
+    jar.set(THEME_COOKIE, theme, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
   revalidatePath("/", "layout");
 }
 
@@ -33,19 +49,46 @@ export async function adjustFontSize(formData: FormData) {
   const jar = await cookies();
   const next = stepFontSize(await getFontSize(), delta);
   if (next === DEFAULT_FONT_SIZE) jar.delete(FONT_COOKIE);
-  else jar.set(FONT_COOKIE, String(next), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  else
+    jar.set(FONT_COOKIE, String(next), {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
   revalidatePath("/", "layout");
 }
 
 export async function toggleThumbnails(formData: FormData) {
   const jar = await cookies();
   if (formData.get("show") === "true") jar.delete(THUMBS_COOKIE);
-  else jar.set(THUMBS_COOKIE, "off", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  else
+    jar.set(THUMBS_COOKIE, "off", {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
   revalidatePath("/", "layout");
 }
 
+/* ---------- touch-grass block ---------- */
+
+/** Lock the timeline and Saved pages for BLOCK_MINUTES. No early unlock on purpose; the cookie expires with the block. */
+export async function startBlock() {
+  const until = Date.now() + BLOCK_MINUTES * 60_000;
+  (await cookies()).set(BLOCK_COOKIE, String(until), {
+    path: "/",
+    maxAge: BLOCK_MINUTES * 60,
+    sameSite: "lax",
+  });
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
 export async function markRead(id: number) {
-  await getDb().update(items).set({ readAt: new Date() }).where(and(eq(items.id, id), isNull(items.readAt)));
+  await getDb()
+    .update(items)
+    .set({ readAt: new Date() })
+    .where(and(eq(items.id, id), isNull(items.readAt)));
   revalidatePath("/");
 }
 
@@ -56,15 +99,24 @@ export async function markUnread(id: number) {
 
 export async function markAllRead(ids: number[]) {
   if (!ids.length) return;
-  await getDb().update(items).set({ readAt: new Date() }).where(and(inArray(items.id, ids), isNull(items.readAt)));
+  await getDb()
+    .update(items)
+    .set({ readAt: new Date() })
+    .where(and(inArray(items.id, ids), isNull(items.readAt)));
   revalidatePath("/");
 }
 
 export async function toggleSave(id: number) {
   const db = getDb();
-  const [row] = await db.select({ savedAt: items.savedAt }).from(items).where(eq(items.id, id));
+  const [row] = await db
+    .select({ savedAt: items.savedAt })
+    .from(items)
+    .where(eq(items.id, id));
   if (!row) return;
-  await db.update(items).set({ savedAt: row.savedAt ? null : new Date() }).where(eq(items.id, id));
+  await db
+    .update(items)
+    .set({ savedAt: row.savedAt ? null : new Date() })
+    .where(eq(items.id, id));
   revalidateAll();
 }
 
@@ -108,10 +160,14 @@ export async function resolveFeedUrl(input: string): Promise<string> {
   if (host === "youtube.com" || host === "m.youtube.com") {
     if (u.pathname.startsWith("/feeds/")) return u.toString();
     const direct = /^\/channel\/(UC[\w-]{20,})/.exec(u.pathname);
-    if (direct) return `https://www.youtube.com/feeds/videos.xml?channel_id=${direct[1]}`;
+    if (direct)
+      return `https://www.youtube.com/feeds/videos.xml?channel_id=${direct[1]}`;
     const html = await fetchText(u.toString());
-    const id = /"channelId":"(UC[\w-]{20,})"/.exec(html)?.[1] ?? /channel_id=(UC[\w-]{20,})/.exec(html)?.[1];
-    if (!id) throw new Error("Could not find a channel id on that YouTube page");
+    const id =
+      /"channelId":"(UC[\w-]{20,})"/.exec(html)?.[1] ??
+      /channel_id=(UC[\w-]{20,})/.exec(html)?.[1];
+    if (!id)
+      throw new Error("Could not find a channel id on that YouTube page");
     return `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`;
   }
 
@@ -130,7 +186,10 @@ export async function addSource(formData: FormData) {
   const kind = formData.get("kind") === "scrape" ? "scrape" : "rss";
   if (!name || !rawUrl) return;
   const url = kind === "rss" ? await resolveFeedUrl(rawUrl) : rawUrl;
-  const [row] = await getDb().insert(sources).values({ name, url, kind }).returning();
+  const [row] = await getDb()
+    .insert(sources)
+    .values({ name, url, kind })
+    .returning();
   await pollSource(row);
   revalidateAll();
 }
@@ -144,8 +203,15 @@ export async function updateSource(formData: FormData) {
   const db = getDb();
   const [current] = await db.select().from(sources).where(eq(sources.id, id));
   if (!current) return;
-  const url = current.kind === "rss" && rawUrl !== current.url ? await resolveFeedUrl(rawUrl) : rawUrl;
-  const [row] = await db.update(sources).set({ name, url }).where(eq(sources.id, id)).returning();
+  const url =
+    current.kind === "rss" && rawUrl !== current.url
+      ? await resolveFeedUrl(rawUrl)
+      : rawUrl;
+  const [row] = await db
+    .update(sources)
+    .set({ name, url })
+    .where(eq(sources.id, id))
+    .returning();
   if (row && url !== current.url) await pollSource(row);
   revalidateAll();
 }

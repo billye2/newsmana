@@ -41,6 +41,25 @@ export async function getFontSize(): Promise<number> {
 export function stepFontSize(current: number, delta: number): number {
   if (delta === 0) return DEFAULT_FONT_SIZE;
   const i = FONT_SIZES.indexOf(current as (typeof FONT_SIZES)[number]);
-  const next = Math.min(FONT_SIZES.length - 1, Math.max(0, (i === -1 ? 1 : i) + Math.sign(delta)));
+  const next = Math.min(
+    FONT_SIZES.length - 1,
+    Math.max(0, (i === -1 ? 1 : i) + Math.sign(delta)),
+  );
   return FONT_SIZES[next];
+}
+
+/* ---------- touch-grass block ---------- */
+
+export const BLOCK_COOKIE = "blockuntil";
+export const BLOCK_MINUTES = 30;
+
+export type Block = { until: number; minutesLeft: number };
+
+/** The active reading block (epoch ms + rounded-up minutes left), or null. The cookie expires with the block. */
+export async function getBlock(): Promise<Block | null> {
+  const until = Number((await cookies()).get(BLOCK_COOKIE)?.value);
+  const now = Date.now();
+  return Number.isFinite(until) && until > now
+    ? { until, minutesLeft: Math.ceil((until - now) / 60_000) }
+    : null;
 }
