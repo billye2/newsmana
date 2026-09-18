@@ -65,6 +65,14 @@ npm run db:generate # after editing src/db/schema.ts → new SQL in drizzle/
 Migrations are applied during the Vercel build (`npm run db:migrate && next build`, see
 `vercel.ts`). The seed runs automatically when the sources table is empty.
 
+## Versioning
+
+Same scheme as scanmana and taskmana-mobile: each segment counts 0-9 (`1.0.9` → `1.1.0`).
+`npm run bump` advances `package.json` and the version line at the bottom of `/settings`
+(`src/lib/version.ts`) together, and a test fails if they ever disagree. The release commit
+title carries `(x.y.z)`. No git tags. The settings footer is how you check what a device runs.
+Baseline `1.0.0` stamped 2026-09-17.
+
 ## Ship
 
 The Vercel project is not git-connected; a push does not deploy.

@@ -1,6 +1,6 @@
 {
   "name": "toolmana",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,7 +11,8 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "bump": "node scripts/bump-version.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

@@ -13,6 +13,7 @@ import {
   THEMES,
 } from "@/lib/prefs";
 import { timeAgo } from "@/lib/time";
+import { APP_VERSION } from "@/lib/version";
 import {
   addKeyword,
   addSource,
@@ -233,6 +234,7 @@ export default async function Settings() {
           ))}
         </ul>
       </section>
+      <p className="text-xs text-zinc-400">toolmana v{APP_VERSION}</p>
     </div>
   );
 }
