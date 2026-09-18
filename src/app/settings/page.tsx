@@ -15,6 +15,7 @@ import {
   toggleKeyword,
   toggleThumbnails,
   toggleSource,
+  updateSource,
 } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -105,8 +106,13 @@ export default async function Settings() {
         <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
           {srcs.map((s) => (
             <li key={s.id} className={`px-3 py-2 text-sm ${s.enabled ? "" : "opacity-50"}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{s.name}</span>
+              <form action={updateSource} className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="id" value={s.id} />
+                <input name="name" defaultValue={s.name} required aria-label="Source name" className={`${input} w-40 font-medium`} />
+                <input name="url" defaultValue={s.url} required aria-label="Feed URL" className={`${input} min-w-0 flex-1 text-xs`} />
+                <button className={btn}>save</button>
+              </form>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="rounded bg-zinc-100 px-1.5 text-xs dark:bg-zinc-800">{s.kind}</span>
                 <span className="text-xs text-zinc-500">
                   {s.lastFetchedAt ? `fetched ${timeAgo(s.lastFetchedAt)} ago` : "never fetched"}
@@ -127,7 +133,6 @@ export default async function Settings() {
                   </form>
                 </span>
               </div>
-              <div className="truncate text-xs text-zinc-500">{s.url}</div>
               {s.lastError && <div className="mt-1 text-xs text-red-600">{s.lastError}</div>}
             </li>
           ))}

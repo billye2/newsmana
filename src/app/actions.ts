@@ -135,6 +135,21 @@ export async function addSource(formData: FormData) {
   revalidateAll();
 }
 
+/** Rename a source and/or change its URL. A changed URL is resolved like addSource and re-fetched at once. */
+export async function updateSource(formData: FormData) {
+  const id = Number(formData.get("id"));
+  const name = String(formData.get("name") ?? "").trim();
+  const rawUrl = String(formData.get("url") ?? "").trim();
+  if (!id || !name || !rawUrl) return;
+  const db = getDb();
+  const [current] = await db.select().from(sources).where(eq(sources.id, id));
+  if (!current) return;
+  const url = current.kind === "rss" && rawUrl !== current.url ? await resolveFeedUrl(rawUrl) : rawUrl;
+  const [row] = await db.update(sources).set({ name, url }).where(eq(sources.id, id)).returning();
+  if (row && url !== current.url) await pollSource(row);
+  revalidateAll();
+}
+
 export async function deleteSource(formData: FormData) {
   const id = Number(formData.get("id"));
   if (!id) return;
