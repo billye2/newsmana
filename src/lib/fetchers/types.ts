@@ -19,11 +19,21 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** GET with a real User-Agent, a 20s timeout, and three retries on 429/5xx honouring Retry-After (10s, 20s, 30s otherwise). */
 export async function fetchText(url: string, attempt = 0): Promise<string> {
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT, Accept: ACCEPT },
-    signal: AbortSignal.timeout(20_000),
-    cache: "no-store",
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: ACCEPT },
+      signal: AbortSignal.timeout(20_000),
+      cache: "no-store",
+    });
+  } catch (err) {
+    // DNS/TLS/reset/timeout: "fetch failed" from undici. Retry these the same way as a 5xx.
+    if (attempt < 3) {
+      await sleep(10_000 * (attempt + 1));
+      return fetchText(url, attempt + 1);
+    }
+    throw new Error(`${err instanceof Error ? err.message : String(err)} (${url})`);
+  }
   if ((res.status === 429 || res.status >= 500) && attempt < 3) {
     const retryAfter = Number(res.headers.get("retry-after"));
     const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 10_000 * (attempt + 1);
