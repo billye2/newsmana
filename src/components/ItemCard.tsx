@@ -5,7 +5,7 @@ import { markRead, markUnread, toggleSave } from "@/app/actions";
 import type { TimelineItem } from "@/lib/queries";
 import { timeAgo } from "@/lib/time";
 
-export function ItemCard({ item }: { item: TimelineItem }) {
+export function ItemCard({ item, showThumbnails = true }: { item: TimelineItem; showThumbnails?: boolean }) {
   const [, start] = useTransition();
   const m = item.meta;
   const isRead = !!item.readAt;
@@ -16,7 +16,7 @@ export function ItemCard({ item }: { item: TimelineItem }) {
         item.status === "matched" ? "bg-amber-50/60 dark:bg-amber-950/20" : ""
       } ${isRead ? "opacity-60" : ""}`}
     >
-      {m.thumbnail && (
+      {showThumbnails && m.thumbnail && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={m.thumbnail} alt="" className="mt-1 h-14 w-20 shrink-0 rounded object-cover" loading="lazy" />
       )}

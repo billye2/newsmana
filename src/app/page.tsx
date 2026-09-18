@@ -1,4 +1,5 @@
 import { Timeline } from "@/components/Timeline";
+import { getShowThumbnails } from "@/lib/prefs";
 import { loadTimeline } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const sp = await searchParams;
   const sourceId = Number(sp.source) || undefined;
   const show = sp.show === "all" ? "all" : "unread";
-  const data = await loadTimeline({ sourceId, show });
-  return <Timeline data={data} basePath="/" sourceId={sourceId} show={show} />;
+  const [data, showThumbnails] = await Promise.all([loadTimeline({ sourceId, show }), getShowThumbnails()]);
+  return <Timeline data={data} basePath="/" sourceId={sourceId} show={show} showThumbnails={showThumbnails} />;
 }

@@ -2,16 +2,46 @@
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { getDb } from "@/db";
 import { items, keywords, sources } from "@/db/schema";
 import { fetchText } from "@/lib/fetchers/types";
 import { normaliseTerm } from "@/lib/match";
 import { pollSource } from "@/lib/poll";
+import { DEFAULT_FONT_SIZE, FONT_COOKIE, getFontSize, isTheme, stepFontSize, THEME_COOKIE, THUMBS_COOKIE } from "@/lib/prefs";
 
 function revalidateAll() {
   revalidatePath("/");
   revalidatePath("/saved");
   revalidatePath("/settings");
+}
+
+/* ---------- appearance ---------- */
+
+export async function setTheme(formData: FormData) {
+  const theme = formData.get("theme");
+  if (!isTheme(theme)) return;
+  const jar = await cookies();
+  if (theme === "system") jar.delete(THEME_COOKIE);
+  else jar.set(THEME_COOKIE, theme, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}
+
+export async function adjustFontSize(formData: FormData) {
+  const delta = Number(formData.get("delta"));
+  if (!Number.isFinite(delta)) return;
+  const jar = await cookies();
+  const next = stepFontSize(await getFontSize(), delta);
+  if (next === DEFAULT_FONT_SIZE) jar.delete(FONT_COOKIE);
+  else jar.set(FONT_COOKIE, String(next), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}
+
+export async function toggleThumbnails(formData: FormData) {
+  const jar = await cookies();
+  if (formData.get("show") === "true") jar.delete(THUMBS_COOKIE);
+  else jar.set(THUMBS_COOKIE, "off", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
 }
 
 export async function markRead(id: number) {

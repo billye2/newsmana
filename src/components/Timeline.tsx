@@ -8,11 +8,13 @@ export function Timeline({
   basePath,
   sourceId,
   show,
+  showThumbnails = true,
 }: {
   data: TimelineData;
   basePath: string;
   sourceId?: number;
   show: "unread" | "all" | "saved";
+  showThumbnails?: boolean;
 }) {
   const visibleIds = [...data.matched, ...data.plain].map((i) => i.id);
   const q = (over: { source?: number; show?: string }) => {
@@ -59,7 +61,7 @@ export function Timeline({
           </h2>
           <ul className="rounded-lg border border-amber-200 dark:border-amber-900">
             {data.matched.map((i) => (
-              <ItemCard key={i.id} item={i} />
+              <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} />
             ))}
           </ul>
         </section>
@@ -76,7 +78,7 @@ export function Timeline({
         ) : (
           <ul className="rounded-lg border border-zinc-200 dark:border-zinc-800">
             {data.plain.map((i) => (
-              <ItemCard key={i.id} item={i} />
+              <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} />
             ))}
           </ul>
         )}
@@ -89,7 +91,7 @@ export function Timeline({
           </summary>
           <ul>
             {data.hidden.map((i) => (
-              <ItemCard key={i.id} item={i} />
+              <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} />
             ))}
           </ul>
         </details>

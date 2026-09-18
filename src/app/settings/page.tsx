@@ -2,22 +2,76 @@ import { getDb } from "@/db";
 import { keywords } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
 import { loadAllSources } from "@/lib/queries";
+import { DEFAULT_FONT_SIZE, FONT_SIZES, getFontSize, getShowThumbnails, getTheme, THEMES } from "@/lib/prefs";
 import { timeAgo } from "@/lib/time";
-import { addKeyword, addSource, deleteKeyword, deleteSource, fetchNow, toggleKeyword, toggleSource } from "../actions";
+import {
+  addKeyword,
+  addSource,
+  adjustFontSize,
+  deleteKeyword,
+  deleteSource,
+  fetchNow,
+  setTheme,
+  toggleKeyword,
+  toggleThumbnails,
+  toggleSource,
+} from "../actions";
 
 export const dynamic = "force-dynamic";
 
 const btn = "rounded border border-zinc-300 px-2 py-0.5 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800";
+const btnActive = "rounded border border-zinc-900 bg-zinc-900 px-2 py-0.5 text-xs text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900";
 const input = "rounded border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-700";
 
 export default async function Settings() {
   await ensureSeeded();
-  const [srcs, kws] = await Promise.all([loadAllSources(), getDb().select().from(keywords).orderBy(keywords.term)]);
+  const [srcs, kws, theme, fontSize, showThumbnails] = await Promise.all([
+    loadAllSources(),
+    getDb().select().from(keywords).orderBy(keywords.term),
+    getTheme(),
+    getFontSize(),
+    getShowThumbnails(),
+  ]);
   const favorites = kws.filter((k) => k.kind === "favorite");
   const negatives = kws.filter((k) => k.kind === "negative");
 
   return (
     <div className="space-y-8">
+      <section>
+        <h1 className="mb-2 text-lg font-semibold">Appearance</h1>
+        <form action={setTheme} className="flex items-center gap-2">
+          {THEMES.map((t) => (
+            <button key={t} name="theme" value={t} className={t === theme ? btnActive : btn} aria-pressed={t === theme}>
+              {t}
+            </button>
+          ))}
+          <span className="text-xs text-zinc-500">
+            {theme === "system" ? "following your OS setting" : `always ${theme}`}
+          </span>
+        </form>
+        <form action={adjustFontSize} className="mt-2 flex items-center gap-2">
+          <button name="delta" value="-1" className={btn} disabled={fontSize === FONT_SIZES[0]} aria-label="Smaller text">
+            A−
+          </button>
+          <button name="delta" value="1" className={btn} disabled={fontSize === FONT_SIZES[FONT_SIZES.length - 1]} aria-label="Larger text">
+            A+
+          </button>
+          <span className="text-xs text-zinc-500">
+            text size {fontSize}px{fontSize !== DEFAULT_FONT_SIZE && " · "}
+            {fontSize !== DEFAULT_FONT_SIZE && (
+              <button name="delta" value="0" className="underline">
+                reset
+              </button>
+            )}
+          </span>
+        </form>
+        <form action={toggleThumbnails} className="mt-2 flex items-center gap-2">
+          <input type="hidden" name="show" value={String(!showThumbnails)} />
+          <button className={btn}>{showThumbnails ? "hide thumbnails" : "show thumbnails"}</button>
+          <span className="text-xs text-zinc-500">thumbnails {showThumbnails ? "on" : "off"}</span>
+        </form>
+      </section>
+
       <section>
         <h1 className="mb-2 text-lg font-semibold">Keywords</h1>
         <p className="mb-3 text-sm text-zinc-500">
