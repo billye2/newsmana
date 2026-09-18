@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# toolmana
 
-## Getting Started
+Single-user news reader. Pulls RSS/Atom feeds into one timeline, floats items that match
+favorite keywords to the top, hides items that match negative keywords, and runs on Vercel
+with a cron that polls every 4 hours.
 
-First, run the development server:
+Production: https://toolmana.vercel.app (Vercel Authentication on every deployment, sign in
+with the Vercel account).
+
+## Features
+
+- Merged timeline across all sources with a source chip filter, unread/all toggle, mark read
+  on click, mark-all-read, and a star to save.
+- Favorite keywords boost: matches float into a "Matched" group with the term highlighted.
+  Negative keywords hide; negative always wins. Hidden items collapse into an expandable
+  "N hidden" row so a bad rule is easy to audit.
+- Matching is whole-word, case-insensitive, on title + feed summary, with quoted phrases
+  (`"vision pro"`). It runs at read time, so editing a rule applies to items already stored.
+- Settings page: sources (add, rename, change URL, enable/disable, fetch now, delete, last
+  error per source) and keywords. Pasting a YouTube channel page or a subreddit page resolves
+  to its feed URL.
+- Appearance: theme (system/light/dark), text size, thumbnails on/off. Stored in cookies per
+  browser, rendered server-side so there is no flash.
+- Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 30-day
+  retention; saved items are kept.
+- Reddit sources are fetched as one multireddit request per run because Reddit rate-limits
+  Vercel's shared egress IPs per request.
+
+## Stack
+
+Next.js 16 (App Router, Server Actions), Tailwind 4, Drizzle ORM on Neon Postgres (Vercel
+Marketplace), `fast-xml-parser`, Vitest. Configured through `vercel.ts` (`@vercel/config`).
+
+## Layout
+
+- `src/lib/fetchers/` — the fetcher seam. `rss.ts` handles RSS 2.0 and Atom including
+  hnrss, Reddit and YouTube extensions. `scrape.ts` is a v2 stub for sites with no feed
+  (first target: antigravity.google/changelog).
+- `src/lib/match.ts` — keyword compile + classify. `src/lib/canonical.ts` — URL dedupe key.
+- `src/lib/poll.ts` — fetch all enabled sources, upsert, prune. `src/lib/queries.ts` — timeline.
+- `src/lib/prefs.ts` — cookie-backed appearance preferences.
+- `src/app/api/cron/poll` — cron entry point, bearer-authenticated with `CRON_SECRET`.
+- `src/db/schema.ts` — `sources`, `items`, `keywords`. `src/db/seed.ts` — idempotent seed.
+
+## Environment
+
+Secrets live only in Vercel env (never in local files):
+
+- `DATABASE_URL` — provisioned by the Neon integration.
+- `CRON_SECRET` — Vercel sends it as a bearer token to the cron route.
+
+## Develop
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+DATABASE_URL='<from the Vercel dashboard>' npm run dev   # inline for this command only
+npm test            # vitest
+npm run lint
+npx tsc --noEmit
+npm run db:generate # after editing src/db/schema.ts → new SQL in drizzle/
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Migrations are applied during the Vercel build (`npm run db:migrate && next build`, see
+`vercel.ts`). The seed runs automatically when the sources table is empty.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Ship
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The Vercel project is not git-connected; a push does not deploy.
 
-## Learn More
+```bash
+git push origin main
+vercel deploy --prod --yes
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Verify with `vercel curl /settings` (bypasses deployment protection) and check every source
+shows "fetched … ago" with no red error line.
