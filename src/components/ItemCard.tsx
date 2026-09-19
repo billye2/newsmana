@@ -26,7 +26,7 @@ export function ItemCard({ item, showThumbnails = true }: { item: TimelineItem; 
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => {
-            if (!isRead) start(() => markRead(item.id));
+            if (!isRead) start(() => markRead(item.id, true));
           }}
           className="block text-[15px] font-medium leading-snug text-zinc-900 hover:underline dark:text-zinc-100"
         >

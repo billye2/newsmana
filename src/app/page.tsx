@@ -13,7 +13,7 @@ export default async function Home({
   searchParams: Promise<Search>;
 }) {
   const block = await getBlock();
-  if (block) return <Blocked until={block.until} />;
+  if (block) return <Blocked until={block.until} auto={block.auto} />;
   const sp = await searchParams;
   const sourceId = Number(sp.source) || undefined;
   const show = sp.show === "all" ? "all" : "unread";

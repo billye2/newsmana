@@ -16,7 +16,7 @@ const clientNow = () => Math.floor(Date.now() / 1000) * 1000;
 const serverNow = () => null;
 
 /** Full-page stand-in for the timeline while a touch-grass block is active. Counts down, then reloads. */
-export function Blocked({ until }: { until: number }) {
+export function Blocked({ until, auto }: { until: number; auto: boolean }) {
   const router = useRouter();
   const now = useSyncExternalStore(subscribe, clientNow, serverNow);
 
@@ -44,7 +44,10 @@ export function Blocked({ until }: { until: number }) {
       </div>
       <h1 className="text-2xl font-semibold">Go touch grass</h1>
       <p className="text-zinc-500">
-        You blocked the feed. It comes back at{" "}
+        {auto
+          ? "That was more than 10 stories in a row."
+          : "You blocked the feed."}{" "}
+        It comes back at{" "}
         <span className="font-medium text-zinc-700 dark:text-zinc-300">
           {backAt}
         </span>

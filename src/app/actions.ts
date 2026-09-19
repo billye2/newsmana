@@ -10,12 +10,13 @@ import { fetchText } from "@/lib/fetchers/types";
 import { normaliseTerm } from "@/lib/match";
 import { pollSource } from "@/lib/poll";
 import {
-  BLOCK_COOKIE,
-  BLOCK_MINUTES,
+  AUTOBLOCK_COOKIE,
   DEFAULT_FONT_SIZE,
   FONT_COOKIE,
   getFontSize,
   isTheme,
+  recordRead,
+  setBlockCookie,
   stepFontSize,
   THEME_COOKIE,
   THUMBS_COOKIE,
@@ -74,21 +75,31 @@ export async function toggleThumbnails(formData: FormData) {
 
 /** Lock the timeline and Saved pages for BLOCK_MINUTES. No early unlock on purpose; the cookie expires with the block. */
 export async function startBlock() {
-  const until = Date.now() + BLOCK_MINUTES * 60_000;
-  (await cookies()).set(BLOCK_COOKIE, String(until), {
-    path: "/",
-    maxAge: BLOCK_MINUTES * 60,
-    sameSite: "lax",
-  });
+  setBlockCookie(await cookies(), false);
   revalidatePath("/", "layout");
   redirect("/");
 }
 
-export async function markRead(id: number) {
+/** Turn the read-streak automatic block on or off. */
+export async function toggleAutoBlock(formData: FormData) {
+  const jar = await cookies();
+  if (formData.get("on") === "true") jar.delete(AUTOBLOCK_COOKIE);
+  else
+    jar.set(AUTOBLOCK_COOKIE, "off", {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  revalidatePath("/settings");
+}
+
+/** `opened` = the user clicked through to the story; only those count toward the read streak. */
+export async function markRead(id: number, opened = false) {
   await getDb()
     .update(items)
     .set({ readAt: new Date() })
     .where(and(eq(items.id, id), isNull(items.readAt)));
+  if (opened && recordRead(await cookies())) revalidatePath("/", "layout");
   revalidatePath("/");
 }
 

@@ -11,7 +11,7 @@ export default async function Saved({
   searchParams: Promise<{ source?: string }>;
 }) {
   const block = await getBlock();
-  if (block) return <Blocked until={block.until} />;
+  if (block) return <Blocked until={block.until} auto={block.auto} />;
   const sp = await searchParams;
   const sourceId = Number(sp.source) || undefined;
   const [data, showThumbnails] = await Promise.all([

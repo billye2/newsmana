@@ -5,7 +5,10 @@ import { loadAllSources } from "@/lib/queries";
 import {
   BLOCK_MINUTES,
   DEFAULT_FONT_SIZE,
+  STREAK_GAP_MINUTES,
+  STREAK_LIMIT,
   FONT_SIZES,
+  getAutoBlock,
   getBlock,
   getFontSize,
   getShowThumbnails,
@@ -23,6 +26,7 @@ import {
   fetchNow,
   setTheme,
   startBlock,
+  toggleAutoBlock,
   toggleKeyword,
   toggleThumbnails,
   toggleSource,
@@ -40,16 +44,16 @@ const input =
 
 export default async function Settings() {
   await ensureSeeded();
-  const [srcs, kws, theme, fontSize, showThumbnails, block] = await Promise.all(
-    [
+  const [srcs, kws, theme, fontSize, showThumbnails, block, autoBlock] =
+    await Promise.all([
       loadAllSources(),
       getDb().select().from(keywords).orderBy(keywords.term),
       getTheme(),
       getFontSize(),
       getShowThumbnails(),
       getBlock(),
-    ],
-  );
+      getAutoBlock(),
+    ]);
   const favorites = kws.filter((k) => k.kind === "favorite");
   const negatives = kws.filter((k) => k.kind === "negative");
 
@@ -132,6 +136,17 @@ export default async function Settings() {
               blocked for another {block.minutesLeft} min
             </span>
           )}
+        </form>
+        <form action={toggleAutoBlock} className="mt-2 flex items-center gap-2">
+          <input type="hidden" name="on" value={String(!autoBlock)} />
+          <button className={btn}>
+            {autoBlock ? "turn off auto-block" : "turn on auto-block"}
+          </button>
+          <span className="text-xs text-zinc-500">
+            auto-block {autoBlock ? "on" : "off"}: opening more than{" "}
+            {STREAK_LIMIT} stories in a row (under {STREAK_GAP_MINUTES} min
+            apart) starts the same block
+          </span>
         </form>
       </section>
 
