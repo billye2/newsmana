@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>toolmana</title>
+  <!-- full-bleed tile so it also works as a maskable icon; artwork stays inside the central 80% -->
+  <rect width="512" height="512" fill="#18181b"/>
+  <!-- the page -->
+  <rect x="104" y="104" width="304" height="304" rx="28" fill="#fafafa"/>
+  <!-- masthead -->
+  <rect x="140" y="140" width="232" height="36" rx="8" fill="#18181b"/>
+  <!-- lead photo -->
+  <rect x="140" y="200" width="96" height="80" rx="10" fill="#34d399"/>
+  <!-- headline lines beside the photo -->
+  <rect x="256" y="204" width="116" height="16" rx="8" fill="#18181b"/>
+  <rect x="256" y="232" width="116" height="16" rx="8" fill="#18181b"/>
+  <rect x="256" y="260" width="84" height="16" rx="8" fill="#18181b"/>
+  <!-- body lines -->
+  <rect x="140" y="304" width="232" height="16" rx="8" fill="#52525b"/>
+  <rect x="140" y="332" width="232" height="16" rx="8" fill="#52525b"/>
+  <rect x="140" y="360" width="160" height="16" rx="8" fill="#52525b"/>
+</svg>

@@ -26,6 +26,8 @@ with the Vercel account).
 - Auto-block: opening more than 10 stories in a row (under 10 minutes apart) starts the same
   30-minute block on its own. Only title clicks count, not the ✓ button or mark-all-read. Can be
   turned off in Settings.
+- Installable: web app manifest plus a newspaper icon (`public/icon.svg`, with PNG fallbacks for
+  iOS home screens), so "Add to Home Screen" gets a proper name and icon.
 - Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 30-day
   retention; saved items are kept.
 - Reddit sources are fetched as one multireddit request per run because Reddit rate-limits
