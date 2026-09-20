@@ -27,20 +27,58 @@ export function Timeline({
     return qs ? `${basePath}?${qs}` : basePath;
   };
 
+  const total = data.sources.reduce((n, s) => n + s.count, 0);
+  const current = data.sources.find((s) => s.id === sourceId);
+  const chips = (
+    <>
+      <Link href={q({ source: 0 })} className={chip(!sourceId)}>
+        All <span className="opacity-60">{total}</span>
+      </Link>
+      {data.sources.map((s) => (
+        <Link
+          key={s.id}
+          href={q({ source: s.id })}
+          className={chip(sourceId === s.id)}
+        >
+          {s.name} <span className="opacity-60">{s.count}</span>
+        </Link>
+      ))}
+    </>
+  );
+
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-        <Link href={q({ source: 0 })} className={chip(!sourceId)}>
-          All
-        </Link>
-        {data.sources.map((s) => (
-          <Link key={s.id} href={q({ source: s.id })} className={chip(sourceId === s.id)}>
-            {s.name} <span className="opacity-60">{s.count}</span>
-          </Link>
-        ))}
+      <div className="mb-3 flex flex-wrap items-start gap-2 text-sm">
+        {/* Phones: one pill naming the current filter; tap to unfold the source list. */}
+        <details className="group min-w-0 max-w-full sm:hidden">
+          <summary
+            className={`inline-flex max-w-full cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden ${chip(true)}`}
+          >
+            <span className="truncate">
+              {current ? current.name : "All sources"}
+            </span>
+            <span className="opacity-60">
+              {current ? current.count : total}
+            </span>
+            <span
+              aria-hidden
+              className="transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
+          </summary>
+          <div className="mt-2 flex flex-wrap gap-2">{chips}</div>
+        </details>
+        {/* Wider screens: the full row as before. */}
+        <div className="hidden flex-wrap items-center gap-2 sm:flex">
+          {chips}
+        </div>
         {basePath === "/" && (
           <span className="ml-auto flex items-center gap-2">
-            <Link href={q({ show: show === "all" ? "unread" : "all" })} className="text-zinc-500 hover:underline">
+            <Link
+              href={q({ show: show === "all" ? "unread" : "all" })}
+              className="text-zinc-500 hover:underline"
+            >
               {show === "all" ? "unread only" : "show read"}
             </Link>
             {visibleIds.length > 0 && (
@@ -74,7 +112,9 @@ export function Timeline({
           </h2>
         )}
         {data.plain.length === 0 && data.matched.length === 0 ? (
-          <p className="px-3 py-8 text-center text-sm text-zinc-500">Nothing here.</p>
+          <p className="px-3 py-8 text-center text-sm text-zinc-500">
+            Nothing here.
+          </p>
         ) : (
           <ul className="rounded-lg border border-zinc-200 dark:border-zinc-800">
             {data.plain.map((i) => (

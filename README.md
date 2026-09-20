@@ -9,8 +9,8 @@ with the Vercel account).
 
 ## Features
 
-- Merged timeline across all sources with a source chip filter, unread/all toggle, mark read
-  on click, mark-all-read, and a star to save.
+- Merged timeline across all sources with a source chip filter (collapsed into one pill on
+  phones), unread/all toggle, mark read on click, mark-all-read, and a star to save.
 - Favorite keywords boost: matches float into a "Matched" group with the term highlighted.
   Negative keywords hide; negative always wins. Hidden items collapse into an expandable
   "N hidden" row so a bad rule is easy to audit.
