@@ -1,0 +1,52 @@
+/**
+ * Pure helpers for the on-device read state. No browser or Next.js imports, so vitest can
+ * cover them; the IndexedDB plumbing lives in readStore.ts.
+ */
+
+/** Unsaved items older than this are pruned by the cron; the local read set follows the same window. */
+export const RETENTION_DAYS = 30;
+
+export type ReadEntry = { readAt: number; synced: boolean };
+export type ReadMap = Map<number, ReadEntry>;
+
+/** Ids read on this device that the server has not been told about yet. */
+export function pendingIds(reads: ReadMap): number[] {
+  const out: number[] = [];
+  for (const [id, e] of reads) if (!e.synced) out.push(id);
+  return out;
+}
+
+/** Synced entries past the retention window; the server has forgotten the item anyway. */
+export function staleIds(reads: ReadMap, now: number, days = RETENTION_DAYS): number[] {
+  const cutoff = now - days * 86_400_000;
+  const out: number[] = [];
+  for (const [id, e] of reads) if (e.synced && e.readAt < cutoff) out.push(id);
+  return out;
+}
+
+type HasRead = { id: number; readAt: string | null };
+
+/** Read on the server or on this device. */
+export function isRead(item: HasRead, reads: ReadMap): boolean {
+  return !!item.readAt || reads.has(item.id);
+}
+
+/** The unread view drops items this device has read; every other view keeps them. */
+export function applyLocalReads<T extends HasRead>(
+  items: T[],
+  reads: ReadMap,
+  show: "unread" | "all" | "saved",
+): T[] {
+  if (show !== "unread") return items;
+  return items.filter((i) => !reads.has(i.id));
+}
+
+/** Per-source counts over the items actually on screen, keeping the server's source order. */
+export function countBySource<S extends { id: number }>(
+  sources: S[],
+  visible: { sourceId: number }[],
+): (S & { count: number })[] {
+  const n = new Map<number, number>();
+  for (const v of visible) n.set(v.sourceId, (n.get(v.sourceId) ?? 0) + 1);
+  return sources.map((s) => ({ ...s, count: n.get(s.id) ?? 0 }));
+}

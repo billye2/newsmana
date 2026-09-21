@@ -15,7 +15,6 @@ import {
   FONT_COOKIE,
   getFontSize,
   isTheme,
-  recordRead,
   setBlockCookie,
   stepFontSize,
   THEME_COOKIE,
@@ -93,28 +92,35 @@ export async function toggleAutoBlock(formData: FormData) {
   revalidatePath("/settings");
 }
 
-/** `opened` = the user clicked through to the story; only those count toward the read streak. */
-export async function markRead(id: number, opened = false) {
-  await getDb()
-    .update(items)
-    .set({ readAt: new Date() })
-    .where(and(eq(items.id, id), isNull(items.readAt)));
-  if (opened && recordRead(await cookies())) revalidatePath("/", "layout");
-  revalidatePath("/");
+/**
+ * Read state is kept on the device (see lib/readStore.ts) and pushed here in one batch
+ * when the app opens or the sync button is tapped. No revalidation: the client already
+ * shows these as read, and a re-render would cost the feed's queries for nothing.
+ */
+export async function syncReads(ids: number[]) {
+  const clean = [...new Set(ids)].filter((n) => Number.isInteger(n) && n > 0);
+  if (!clean.length) return 0;
+  const db = getDb();
+  let n = 0;
+  for (let i = 0; i < clean.length; i += 500) {
+    const rows = await db
+      .update(items)
+      .set({ readAt: new Date() })
+      .where(and(inArray(items.id, clean.slice(i, i + 500)), isNull(items.readAt)))
+      .returning({ id: items.id });
+    n += rows.length;
+  }
+  return n;
 }
 
+/**
+ * Only called for items the server already knows as read; the device forgets its copy first.
+ * The re-render is needed here: the server-rendered card carries readAt, so without it the
+ * item would stay dimmed. Rare enough that the extra feed query is fine.
+ */
 export async function markUnread(id: number) {
   await getDb().update(items).set({ readAt: null }).where(eq(items.id, id));
-  revalidateAll();
-}
-
-export async function markAllRead(ids: number[]) {
-  if (!ids.length) return;
-  await getDb()
-    .update(items)
-    .set({ readAt: new Date() })
-    .where(and(inArray(items.id, ids), isNull(items.readAt)));
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function toggleSave(id: number) {

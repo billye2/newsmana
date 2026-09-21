@@ -5,8 +5,10 @@ import { canonicalUrl } from "./canonical";
 import { fetchers, type RawItem } from "./fetchers";
 import { parseFeed } from "./fetchers/rss";
 import { fetchText } from "./fetchers/types";
+import { RETENTION_DAYS } from "./reads";
 
-export const RETENTION_DAYS = 30;
+export { RETENTION_DAYS };
+
 
 export type SourceResult = {
   sourceId: number;

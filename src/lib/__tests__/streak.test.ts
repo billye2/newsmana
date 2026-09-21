@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStreak, STREAK_GAP_MINUTES } from "../prefs";
+import { nextStreak, STREAK_GAP_MINUTES } from "../streak";
 
 const GAP = STREAK_GAP_MINUTES * 60_000;
 
@@ -15,5 +15,14 @@ describe("read streak", () => {
 
   it("resets when the previous read was at or past the gap", () => {
     expect(nextStreak(`9:${1_000_000 - GAP}`, 1_000_000)).toBe(1);
+  });
+});
+
+describe("block cookie value", () => {
+  it("encodes the unlock time and whether the streak started it", async () => {
+    const { blockCookieValue, BLOCK_MINUTES } = await import("../streak");
+    const until = 1_000_000 + BLOCK_MINUTES * 60_000;
+    expect(blockCookieValue(1_000_000, false)).toBe(String(until));
+    expect(blockCookieValue(1_000_000, true)).toBe(`${until}:auto`);
   });
 });

@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
-import { markAllRead } from "@/app/actions";
 import type { Timeline as TimelineData } from "@/lib/queries";
+import { applyLocalReads, countBySource } from "@/lib/reads";
+import * as readStore from "@/lib/readStore";
 import { ItemCard } from "./ItemCard";
+import { SyncButton } from "./SyncButton";
 
 export function Timeline({
   data,
@@ -9,14 +13,23 @@ export function Timeline({
   sourceId,
   show,
   showThumbnails = true,
+  autoBlock,
 }: {
   data: TimelineData;
   basePath: string;
   sourceId?: number;
   show: "unread" | "all" | "saved";
   showThumbnails?: boolean;
+  autoBlock: boolean;
 }) {
-  const visibleIds = [...data.matched, ...data.plain].map((i) => i.id);
+  const { loaded, reads } = readStore.useReads();
+  // The server filters reads it knows about; reads still only on this device are dropped here.
+  const matched = applyLocalReads(data.matched, reads, show);
+  const plain = applyLocalReads(data.plain, reads, show);
+  const hidden = applyLocalReads(data.hidden, reads, show);
+  const visibleIds = [...matched, ...plain].map((i) => i.id);
+  const sourcesWithCounts = countBySource(data.sources, [...matched, ...plain]);
+
   const q = (over: { source?: number; show?: string }) => {
     const p = new URLSearchParams();
     const s = over.source === undefined ? sourceId : over.source;
@@ -27,14 +40,19 @@ export function Timeline({
     return qs ? `${basePath}?${qs}` : basePath;
   };
 
-  const total = data.sources.reduce((n, s) => n + s.count, 0);
-  const current = data.sources.find((s) => s.id === sourceId);
+  const markAllRead = () => {
+    for (const id of visibleIds) readStore.markRead(id);
+    void readStore.flush().catch(() => {});
+  };
+
+  const total = sourcesWithCounts.reduce((n, s) => n + s.count, 0);
+  const current = sourcesWithCounts.find((s) => s.id === sourceId);
   const chips = (
     <>
       <Link href={q({ source: 0 })} className={chip(!sourceId)}>
         All <span className="opacity-60">{total}</span>
       </Link>
-      {data.sources.map((s) => (
+      {sourcesWithCounts.map((s) => (
         <Link
           key={s.id}
           href={q({ source: s.id })}
@@ -81,60 +99,68 @@ export function Timeline({
             >
               {show === "all" ? "unread only" : "show read"}
             </Link>
+            <SyncButton />
             {visibleIds.length > 0 && (
-              <form action={markAllRead.bind(null, visibleIds)}>
-                <button className="rounded border border-zinc-300 px-2 py-0.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
-                  mark all read
-                </button>
-              </form>
+              <button
+                type="button"
+                onClick={markAllRead}
+                className="rounded border border-zinc-300 px-2 py-0.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+              >
+                mark all read
+              </button>
             )}
           </span>
         )}
       </div>
 
-      {data.matched.length > 0 && (
-        <section className="mb-4">
-          <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-            Matched · {data.matched.length}
-          </h2>
-          <ul className="rounded-lg border border-amber-200 dark:border-amber-900">
-            {data.matched.map((i) => (
-              <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} />
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Lists wait for the device's read set so stories read last session never flash before hiding. */}
+      {!loaded ? null : (
+        <>
+          {matched.length > 0 && (
+            <section className="mb-4">
+              <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                Matched · {matched.length}
+              </h2>
+              <ul className="rounded-lg border border-amber-200 dark:border-amber-900">
+                {matched.map((i) => (
+                  <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} autoBlock={autoBlock} />
+                ))}
+              </ul>
+            </section>
+          )}
 
-      <section>
-        {data.matched.length > 0 && (
-          <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-            Everything else · {data.plain.length}
-          </h2>
-        )}
-        {data.plain.length === 0 && data.matched.length === 0 ? (
-          <p className="px-3 py-8 text-center text-sm text-zinc-500">
-            Nothing here.
-          </p>
-        ) : (
-          <ul className="rounded-lg border border-zinc-200 dark:border-zinc-800">
-            {data.plain.map((i) => (
-              <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} />
-            ))}
-          </ul>
-        )}
-      </section>
+          <section>
+            {matched.length > 0 && (
+              <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                Everything else · {plain.length}
+              </h2>
+            )}
+            {plain.length === 0 && matched.length === 0 ? (
+              <p className="px-3 py-8 text-center text-sm text-zinc-500">
+                Nothing here.
+              </p>
+            ) : (
+              <ul className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+                {plain.map((i) => (
+                  <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} autoBlock={autoBlock} />
+                ))}
+              </ul>
+            )}
+          </section>
 
-      {data.hidden.length > 0 && (
-        <details className="mt-4 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700">
-          <summary className="cursor-pointer px-3 py-2 text-sm text-zinc-500">
-            {data.hidden.length} hidden by negative keywords
-          </summary>
-          <ul>
-            {data.hidden.map((i) => (
-              <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} />
-            ))}
-          </ul>
-        </details>
+          {hidden.length > 0 && (
+            <details className="mt-4 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700">
+              <summary className="cursor-pointer px-3 py-2 text-sm text-zinc-500">
+                {hidden.length} hidden by negative keywords
+              </summary>
+              <ul>
+                {hidden.map((i) => (
+                  <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} autoBlock={autoBlock} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       )}
     </div>
   );

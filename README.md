@@ -11,6 +11,10 @@ with the Vercel account).
 
 - Merged timeline across all sources with a source chip filter (collapsed into one pill on
   phones), unread/all toggle, mark read on click, mark-all-read, and a star to save.
+- Read state is kept on the device (IndexedDB), so a click costs no database query. Pending
+  reads are pushed to the server in one batch when the app opens or returns to the foreground,
+  or right away with the "sync N" button in the feed header. A new browser starts from the
+  server's copy; saves are still written to the server immediately.
 - Favorite keywords boost: matches float into a "Matched" group with the term highlighted.
   Negative keywords hide; negative always wins. Hidden items collapse into an expandable
   "N hidden" row so a bad rule is easy to audit.
@@ -24,8 +28,9 @@ with the Vercel account).
 - Touch grass: a button in Settings locks the timeline and Saved pages for 30 minutes behind a
   countdown. No early unlock; it is a cookie, so it applies to the browser you tapped it in.
 - Auto-block: opening more than 10 stories in a row (under 10 minutes apart) starts the same
-  30-minute block on its own. Only title clicks count, not the ✓ button or mark-all-read. Can be
-  turned off in Settings.
+  30-minute block on its own. Only title clicks count, not the ✓ button or mark-all-read. The
+  streak is counted in the browser and sets the block cookie itself, so it never hits the
+  database. Can be turned off in Settings.
 - Installable: web app manifest plus a newspaper icon (`public/icon.svg`, with PNG fallbacks for
   iOS home screens), so "Add to Home Screen" gets a proper name and icon.
 - Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 30-day

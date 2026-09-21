@@ -1,14 +1,45 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { markRead, markUnread, toggleSave } from "@/app/actions";
+import { markUnread, toggleSave } from "@/app/actions";
 import type { TimelineItem } from "@/lib/queries";
+import * as readStore from "@/lib/readStore";
+import { isRead as computeIsRead } from "@/lib/reads";
+import { recordOpen } from "@/lib/streak";
 import { timeAgo } from "@/lib/time";
 
-export function ItemCard({ item, showThumbnails = true }: { item: TimelineItem; showThumbnails?: boolean }) {
+export function ItemCard({
+  item,
+  showThumbnails = true,
+  autoBlock,
+}: {
+  item: TimelineItem;
+  showThumbnails?: boolean;
+  /** Whether opening too many stories in a row should start a block (Settings toggle). */
+  autoBlock: boolean;
+}) {
   const [, start] = useTransition();
+  const router = useRouter();
+  const { reads } = readStore.useReads();
   const m = item.meta;
-  const isRead = !!item.readAt;
+  const isRead = computeIsRead(item, reads);
+
+  /** Title click: remember locally, count toward the streak. No server call. */
+  const onOpen = () => {
+    if (isRead) return;
+    readStore.markRead(item.id);
+    if (autoBlock && recordOpen()) router.refresh();
+  };
+
+  const onToggleRead = () => {
+    if (!isRead) {
+      readStore.markRead(item.id);
+      return;
+    }
+    const serverKnows = readStore.markUnread(item.id) || !!item.readAt;
+    if (serverKnows) start(() => markUnread(item.id));
+  };
 
   return (
     <li
@@ -25,9 +56,7 @@ export function ItemCard({ item, showThumbnails = true }: { item: TimelineItem; 
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => {
-            if (!isRead) start(() => markRead(item.id, true));
-          }}
+          onClick={onOpen}
           className="block text-[15px] font-medium leading-snug text-zinc-900 hover:underline dark:text-zinc-100"
         >
           {item.titleParts.map((p, i) =>
@@ -67,7 +96,7 @@ export function ItemCard({ item, showThumbnails = true }: { item: TimelineItem; 
             </button>
             <button
               type="button"
-              onClick={() => start(() => (isRead ? markUnread(item.id) : markRead(item.id)))}
+              onClick={onToggleRead}
               className="hover:text-zinc-900 dark:hover:text-zinc-100"
               title={isRead ? "Mark unread" : "Mark read"}
             >

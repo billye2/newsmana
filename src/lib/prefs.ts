@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { BLOCK_COOKIE, BLOCK_MINUTES, blockCookieValue } from "./streak";
 
 /* ---------- theme ---------- */
 
@@ -50,8 +51,7 @@ export function stepFontSize(current: number, delta: number): number {
 
 /* ---------- touch-grass block ---------- */
 
-export const BLOCK_COOKIE = "blockuntil";
-export const BLOCK_MINUTES = 30;
+export { BLOCK_COOKIE, BLOCK_MINUTES, STREAK_GAP_MINUTES, STREAK_LIMIT } from "./streak";
 
 /** Cookie value is "<epoch ms>" for a manual block or "<epoch ms>:auto" for one the read streak triggered. */
 export type Block = { until: number; minutesLeft: number; auto: boolean };
@@ -76,8 +76,7 @@ type Jar = Awaited<ReturnType<typeof cookies>>;
 
 /** Start a BLOCK_MINUTES block now. The cookie's own expiry is the unlock. */
 export function setBlockCookie(jar: Jar, auto: boolean) {
-  const until = Date.now() + BLOCK_MINUTES * 60_000;
-  jar.set(BLOCK_COOKIE, auto ? `${until}:auto` : String(until), {
+  jar.set(BLOCK_COOKIE, blockCookieValue(Date.now(), auto), {
     path: "/",
     maxAge: BLOCK_MINUTES * 60,
     sameSite: "lax",
@@ -86,42 +85,10 @@ export function setBlockCookie(jar: Jar, auto: boolean) {
 
 /* ---------- read streak → automatic block ---------- */
 
-/** Opening more than STREAK_LIMIT stories with under STREAK_GAP_MINUTES between each triggers the block. */
-export const STREAK_COOKIE = "streak";
-export const STREAK_LIMIT = 10;
-export const STREAK_GAP_MINUTES = 10;
+/** The streak itself is counted in the browser (see streak.ts); this cookie only turns it off. */
 export const AUTOBLOCK_COOKIE = "autoblock";
 
 /** The automatic block is on unless the cookie says "off". */
 export async function getAutoBlock(): Promise<boolean> {
   return (await cookies()).get(AUTOBLOCK_COOKIE)?.value !== "off";
-}
-
-/** Pure streak arithmetic: the new count after a read at `now`, given the previous cookie value. */
-export function nextStreak(previous: string | undefined, now: number): number {
-  const [count, last] = (previous ?? "").split(":").map(Number);
-  const continues =
-    Number.isFinite(count) &&
-    Number.isFinite(last) &&
-    now - last < STREAK_GAP_MINUTES * 60_000;
-  return continues ? count + 1 : 1;
-}
-
-/** Count one opened story. Returns true when this read tipped the streak over the limit and started a block. */
-export function recordRead(jar: Jar): boolean {
-  if (jar.get(AUTOBLOCK_COOKIE)?.value === "off" || jar.get(BLOCK_COOKIE))
-    return false;
-  const now = Date.now();
-  const count = nextStreak(jar.get(STREAK_COOKIE)?.value, now);
-  if (count > STREAK_LIMIT) {
-    jar.delete(STREAK_COOKIE);
-    setBlockCookie(jar, true);
-    return true;
-  }
-  jar.set(STREAK_COOKIE, `${count}:${now}`, {
-    path: "/",
-    maxAge: STREAK_GAP_MINUTES * 60,
-    sameSite: "lax",
-  });
-  return false;
 }

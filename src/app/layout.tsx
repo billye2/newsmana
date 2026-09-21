@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { ReadSync } from "@/components/ReadSync";
 import { getFontSize, getTheme } from "@/lib/prefs";
 import "./globals.css";
 
@@ -63,6 +64,7 @@ export default async function RootLayout({
           </nav>
         </header>
         <main className="mx-auto max-w-3xl px-2 py-4 sm:px-4">{children}</main>
+        <ReadSync />
       </body>
     </html>
   );
