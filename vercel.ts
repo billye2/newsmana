@@ -4,5 +4,5 @@ export const config: VercelConfig = {
   framework: "nextjs",
   // Apply Drizzle migrations against the Vercel-provisioned DATABASE_URL before building.
   buildCommand: "npm run db:migrate && next build",
-  crons: [{ path: "/api/cron/poll", schedule: "0 */4 * * *" }],
+  crons: [{ path: "/api/cron/poll", schedule: "0 */12 * * *" }],
 };

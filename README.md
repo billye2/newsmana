@@ -2,7 +2,7 @@
 
 Single-user news reader. Pulls RSS/Atom feeds into one timeline, floats items that match
 favorite keywords to the top, hides items that match negative keywords, and runs on Vercel
-with a cron that polls every 4 hours.
+with a cron that polls every 12 hours.
 
 Production: https://toolmana.vercel.app (Vercel Authentication on every deployment, sign in
 with the Vercel account).
