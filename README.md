@@ -11,6 +11,8 @@ with the Vercel account).
 
 - Merged timeline across all sources with a source chip filter (collapsed into one pill on
   phones), unread/all toggle, mark read on click, mark-all-read, and a star to save.
+- Each story shows its feed summary in full under the headline (up to the 1,000 characters
+  stored per item), so most posts can be judged and marked read without opening them.
 - Read state is kept on the device (IndexedDB), so a click costs no database query. Pending
   reads are pushed to the server in one batch when the app opens or returns to the foreground,
   or right away with the "sync N" button in the feed header. A new browser starts from the
