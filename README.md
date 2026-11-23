@@ -37,8 +37,10 @@ with the Vercel account).
   iOS home screens), so "Add to Home Screen" gets a proper name and icon.
 - Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 30-day
   retention; saved items are kept.
-- Reddit sources are fetched as one multireddit request per run because Reddit rate-limits
-  Vercel's shared egress IPs per request.
+- Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
+  migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
+  (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
+  to fetch.
 
 ## Stack
 
