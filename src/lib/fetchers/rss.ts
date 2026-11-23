@@ -60,7 +60,7 @@ function safeHost(url: string): string {
 
 /** RSS 2.0 item → RawItem. Knows about hnrss.org's boilerplate description. */
 function fromRssItem(it: Node): RawItem | null {
-  const title = text(it.title);
+  const title = stripHtml(text(it.title));
   const url = text(it.link) || attr(it.link, "href") || text(it.guid);
   if (!title || !url) return null;
   const description = text(it.description);
@@ -90,7 +90,7 @@ function fromRssItem(it: Node): RawItem | null {
 
 /** Atom entry → RawItem. Knows about Reddit and YouTube extensions. */
 function fromAtomEntry(e: Node): RawItem | null {
-  const title = text(e.title);
+  const title = stripHtml(text(e.title));
   const links = Array.isArray(e.link) ? (e.link as unknown[]) : [];
   const alt = links.find((l) => !attr(l, "rel") || attr(l, "rel") === "alternate") ?? links[0];
   let url = attr(alt, "href");
