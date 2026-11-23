@@ -85,11 +85,11 @@ export function ItemCard({
             </a>
           )}
           {item.status === "hidden" && <span className="text-red-600">muted: {item.hits.join(", ")}</span>}
-          <span className="ml-auto flex gap-2">
+          <span className="ml-auto flex items-center gap-1">
             <button
               type="button"
               onClick={() => start(() => toggleSave(item.id))}
-              className={`hover:text-amber-600 ${item.savedAt ? "text-amber-500" : ""}`}
+              className={`px-2 text-2xl leading-none hover:text-amber-600 ${item.savedAt ? "text-amber-500" : ""}`}
               title={item.savedAt ? "Unsave" : "Save"}
             >
               {item.savedAt ? "★" : "☆"}
@@ -97,7 +97,7 @@ export function ItemCard({
             <button
               type="button"
               onClick={onToggleRead}
-              className="hover:text-zinc-900 dark:hover:text-zinc-100"
+              className="px-2 text-2xl leading-none hover:text-zinc-900 dark:hover:text-zinc-100"
               title={isRead ? "Mark unread" : "Mark read"}
             >
               {isRead ? "↺" : "✓"}
