@@ -37,6 +37,10 @@ with the Vercel account).
   iOS home screens), so "Add to Home Screen" gets a proper name and icon.
 - Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 30-day
   retention; saved items are kept.
+- Finance sources (migration `0002`): the outlets in the News column of finviz.com/news.ashx,
+  one feed each — Bloomberg Markets, MarketWatch, WSJ Markets, CNBC Finance, Fox Business, NYT
+  Business, BBC Business, Yahoo Finance (its S&P 500 headline feed; the general one is gone).
+  Reuters is on that page but publishes no feed.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
