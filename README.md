@@ -41,6 +41,9 @@ with the Vercel account).
   one feed each — Bloomberg Markets, MarketWatch, WSJ Markets, CNBC Finance, Fox Business, NYT
   Business, BBC Business, Yahoo Finance (its S&P 500 headline feed; the general one is gone).
   Reuters is on that page but publishes no feed.
+- Finance blogs (migration `0003`): 25 blogs from the Blogs column of the same Finviz page (Zero
+  Hedge, Seeking Alpha, Mish Talk, The Big Picture, Stratechery and others; the full list is in
+  the migration). Angry Bear is listed there but answers 403 to feed requests.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
