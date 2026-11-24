@@ -10,7 +10,9 @@ with the Vercel account).
 ## Features
 
 - Merged timeline across all sources with a source chip filter (collapsed into one pill on
-  phones), unread/all toggle, mark read on click, mark-all-read, and a star to save.
+  phones), unread/all toggle, mark read on click, mark-all-read, and a full-width ✓ bar under each story that either
+  thumb can reach. New stories can no longer be saved; ones saved earlier stay on the Saved
+  page with a ★ to unsave.
 - Each story shows its feed summary in full under the headline (up to the 1,000 characters
   stored per item), so most posts can be judged and marked read without opening them.
 - Read state is kept on the device (IndexedDB), so a click costs no database query. Pending

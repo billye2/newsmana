@@ -82,25 +82,28 @@ export function ItemCard({
             </a>
           )}
           {item.status === "hidden" && <span className="text-red-600">muted: {item.hits.join(", ")}</span>}
-          <span className="ml-auto flex items-center gap-1">
+          {/* Saving is no longer offered; stories saved earlier keep a way out. */}
+          {item.savedAt && (
             <button
               type="button"
               onClick={() => start(() => toggleSave(item.id))}
-              className={`px-2 text-2xl leading-none hover:text-amber-600 ${item.savedAt ? "text-amber-500" : ""}`}
-              title={item.savedAt ? "Unsave" : "Save"}
+              className="ml-auto px-2 text-2xl leading-none text-amber-500 hover:text-amber-600"
+              title="Unsave"
             >
-              {item.savedAt ? "★" : "☆"}
+              ★
             </button>
-            <button
-              type="button"
-              onClick={onToggleRead}
-              className="px-2 text-2xl leading-none hover:text-zinc-900 dark:hover:text-zinc-100"
-              title={isRead ? "Mark unread" : "Mark read"}
-            >
-              {isRead ? "↺" : "✓"}
-            </button>
-          </span>
+          )}
         </div>
+        {/* Full-width so either thumb reaches it. */}
+        <button
+          type="button"
+          onClick={onToggleRead}
+          className="mt-2 block w-full rounded border border-zinc-200 py-2 text-xl leading-none text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 active:bg-zinc-200 dark:border-zinc-800 dark:hover:bg-zinc-900 dark:hover:text-zinc-100 dark:active:bg-zinc-800"
+          title={isRead ? "Mark unread" : "Mark read"}
+          aria-label={isRead ? "Mark unread" : "Mark read"}
+        >
+          {isRead ? "↺" : "✓"}
+        </button>
       </div>
     </li>
   );
