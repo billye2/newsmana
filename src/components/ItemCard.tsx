@@ -73,9 +73,6 @@ export function ItemCard({
           <p className="mt-0.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{item.summary}</p>
         )}
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
-          <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-            {item.sourceName}
-          </span>
           <span>{timeAgo(item.publishedAt)}</span>
           {m.points != null && <span>{m.points} pts</span>}
           {m.views != null && <span>{Intl.NumberFormat().format(m.views)} views</span>}
