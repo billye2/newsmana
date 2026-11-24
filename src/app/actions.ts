@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import { items, keywords, sources } from "@/db/schema";
 import { fetchText } from "@/lib/fetchers/types";
 import { normaliseTerm } from "@/lib/match";
-import { pollSource } from "@/lib/poll";
+import { pollAll, pollSource } from "@/lib/poll";
 import {
   AUTOBLOCK_COOKIE,
   DEFAULT_FONT_SIZE,
@@ -254,4 +254,17 @@ export async function fetchNow(formData: FormData) {
   const [row] = await getDb().select().from(sources).where(eq(sources.id, id));
   if (row) await pollSource(row);
   revalidateAll();
+}
+
+/** "fetch all now" on Settings: the same run as the cron. Returns a one-line summary for the button. */
+export async function fetchAllNow(): Promise<string> {
+  const { results } = await pollAll();
+  revalidateAll();
+  const inserted = results.reduce((n, r) => n + r.inserted, 0);
+  const failed = results.filter((r) => r.error).length;
+  return [
+    `${results.length} ${results.length === 1 ? "source" : "sources"} fetched`,
+    `${inserted} new ${inserted === 1 ? "story" : "stories"}`,
+    ...(failed ? [`${failed} failed (see the red lines below)`] : []),
+  ].join(", ");
 }

@@ -15,6 +15,7 @@ import {
   getTheme,
   THEMES,
 } from "@/lib/prefs";
+import { FetchAllButton } from "@/components/FetchAllButton";
 import { timeAgo } from "@/lib/time";
 import { APP_VERSION } from "@/lib/version";
 import {
@@ -34,6 +35,8 @@ import {
 } from "../actions";
 
 export const dynamic = "force-dynamic";
+// Server Actions on this page inherit this; "fetch all now" polls every source in one call.
+export const maxDuration = 300;
 
 const btn =
   "rounded border border-zinc-300 px-2 py-0.5 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800";
@@ -59,6 +62,11 @@ export default async function Settings() {
 
   return (
     <div className="space-y-8">
+      <section>
+        <h1 className="mb-2 text-lg font-semibold">Feeds</h1>
+        <FetchAllButton className={btnActive} />
+      </section>
+
       <section>
         <h1 className="mb-2 text-lg font-semibold">Appearance</h1>
         <form action={setTheme} className="flex items-center gap-2">
