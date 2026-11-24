@@ -36,6 +36,13 @@
       "when": 1795503080722,
       "tag": "0004_add_gap_finance_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795504490681,
+      "tag": "0005_add_paywalled_finance_sources",
+      "breakpoints": true
     }
   ]
 }

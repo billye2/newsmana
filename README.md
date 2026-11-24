@@ -51,6 +51,9 @@ with the Vercel account).
   the migration). Angry Bear is listed there but answers 403 to feed requests.
 - Gap fillers (migration `0004`): Federal Reserve press releases, BEA releases, FT Markets, The
   Economist's finance section and Matt Levine's Money Stuff. No crypto sources, by choice.
+- Paywalled outlets (migration `0005`), kept for headlines and feed summaries only: WSJ US
+  Business and Economy, FT Companies, Lex and Alphaville, Bloomberg Economics and Industries,
+  The Economist Business, NYT DealBook, Fortune, Investor's Business Daily.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
