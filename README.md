@@ -49,6 +49,8 @@ with the Vercel account).
 - Finance blogs (migration `0003`): 25 blogs from the Blogs column of the same Finviz page (Zero
   Hedge, Seeking Alpha, Mish Talk, The Big Picture, Stratechery and others; the full list is in
   the migration). Angry Bear is listed there but answers 403 to feed requests.
+- Gap fillers (migration `0004`): Federal Reserve press releases, BEA releases, FT Markets, The
+  Economist's finance section and Matt Levine's Money Stuff. No crypto sources, by choice.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
