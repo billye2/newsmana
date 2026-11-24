@@ -1,7 +1,7 @@
-import { and, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { items, keywords, sources, type ItemMeta } from "@/db/schema";
-import { classify, compileRules, type CompiledRules, type MatchStatus } from "./match";
+import { classify, compileRules, termToLikePattern, type CompiledRules, type MatchStatus } from "./match";
 import { RETENTION_DAYS } from "./poll";
 
 export type TitlePart = { text: string; hit: boolean };
@@ -65,7 +65,7 @@ export async function loadTimeline(opts: {
   const rules = await loadRules();
   const cutoff = new Date(Date.now() - RETENTION_DAYS * 86_400_000);
 
-  const where = [];
+  const where: SQL[] = [];
   if (opts.show === "saved") where.push(isNotNull(items.savedAt));
   else {
     where.push(gt(items.publishedAt, cutoff));
@@ -73,24 +73,43 @@ export async function loadTimeline(opts: {
   }
   if (opts.sourceId) where.push(eq(items.sourceId, opts.sourceId));
 
-  const rows = await db
-    .select({
-      id: items.id,
-      url: items.url,
-      title: items.title,
-      summary: items.summary,
-      publishedAt: items.publishedAt,
-      readAt: items.readAt,
-      savedAt: items.savedAt,
-      sourceId: items.sourceId,
-      sourceName: sources.name,
-      meta: items.meta,
-    })
-    .from(items)
-    .innerJoin(sources, eq(sources.id, items.sourceId))
-    .where(and(...where))
-    .orderBy(desc(items.publishedAt))
-    .limit(opts.limit ?? 400);
+  const limit = opts.limit ?? 400;
+  const select = (extra?: SQL) =>
+    db
+      .select({
+        id: items.id,
+        url: items.url,
+        title: items.title,
+        summary: items.summary,
+        publishedAt: items.publishedAt,
+        readAt: items.readAt,
+        savedAt: items.savedAt,
+        sourceId: items.sourceId,
+        sourceName: sources.name,
+        meta: items.meta,
+      })
+      .from(items)
+      .innerJoin(sources, eq(sources.id, items.sourceId))
+      .where(and(...where, extra))
+      .orderBy(desc(items.publishedAt))
+      .limit(limit);
+
+  // The newest `limit` stories only reach back a few hours when many sources are busy, so a
+  // favorite match from earlier in the retention window would never be seen. A second query
+  // pulls every story a favorite could match (loose ILIKE; classify below is the real test).
+  const text = sql`(${items.title} || E'\n' || coalesce(${items.summary}, ''))`;
+  const likes = rules.favorites
+    .map((f) => termToLikePattern(f.term))
+    .filter((p): p is string => !!p)
+    .map((p) => sql`${text} ILIKE ${p}`);
+  const [newest, candidates] = await Promise.all([
+    select(),
+    opts.show !== "saved" && likes.length ? select(or(...likes)) : Promise.resolve([]),
+  ]);
+  const seen = new Set(newest.map((r) => r.id));
+  const rows = [...newest, ...candidates.filter((r) => !seen.has(r.id))].sort(
+    (a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0),
+  );
 
   const out: Timeline = { matched: [], plain: [], hidden: [], sources: [] };
   const perSource = new Map<number, { id: number; name: string; count: number }>();

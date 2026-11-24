@@ -47,6 +47,20 @@ export function stripHtml(s: string | null | undefined): string {
     .trim();
 }
 
+/**
+ * A SQL ILIKE pattern that finds every text the term's regex could match (and some it would
+ * not: no word boundaries). Used to pull candidate rows; `classify` then decides exactly.
+ */
+export function termToLikePattern(raw: string): string | null {
+  const term = normaliseTerm(raw);
+  if (!term) return null;
+  const body = term
+    .split(/\s+/)
+    .map((w) => w.replace(/[\\%_]/g, "\\$&"))
+    .join("%");
+  return `%${body}%`;
+}
+
 export type CompiledRules = {
   favorites: { term: string; re: RegExp }[];
   negatives: { term: string; re: RegExp }[];

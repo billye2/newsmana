@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify, compileRules, termToRegex } from "../match";
+import { classify, compileRules, termToLikePattern, termToRegex } from "../match";
 
 const rules = compileRules([
   { term: "apple", kind: "favorite" },
@@ -52,5 +52,18 @@ describe("classify", () => {
   });
   it("plain when nothing fires", () => {
     expect(classify({ title: "Weather today" }, rules).status).toBe("plain");
+  });
+});
+
+describe("termToLikePattern", () => {
+  it("wraps a word and lets any whitespace sit between the words of a phrase", () => {
+    expect(termToLikePattern("nvidia")).toBe("%nvidia%");
+    expect(termToLikePattern('"vision  pro"')).toBe("%vision%pro%");
+  });
+  it("escapes LIKE wildcards in the term", () => {
+    expect(termToLikePattern("100%_x")).toBe("%100\\%\\_x%");
+  });
+  it("is null for an empty term", () => {
+    expect(termToLikePattern('""')).toBeNull();
   });
 });
