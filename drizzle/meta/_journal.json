@@ -43,6 +43,13 @@
       "when": 1795504490681,
       "tag": "0005_add_paywalled_finance_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795505514356,
+      "tag": "0006_tune_keywords",
+      "breakpoints": true
     }
   ]
 }

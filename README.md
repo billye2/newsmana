@@ -20,6 +20,8 @@ with the Vercel account).
 - Favorite keywords boost: matches float into a "Matched" group with the term highlighted.
   Negative keywords hide; negative always wins. Hidden items collapse into an expandable
   "N hidden" row so a bad rule is easy to audit.
+- The feed shows the newest 400 stories, plus every story in the retention window that a
+  favorite matches, so an older match is not lost behind a busy day.
 - Matching is whole-word, case-insensitive, on title + feed summary, with quoted phrases
   (`"vision pro"`). It runs at read time, so editing a rule applies to items already stored.
 - Settings page: sources (add, rename, change URL, enable/disable, fetch now, delete, last
