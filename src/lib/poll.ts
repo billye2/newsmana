@@ -29,7 +29,9 @@ export async function pollSource(
   const db = getDb();
   const result: SourceResult = { sourceId: source.id, name: source.name, fetched: 0, inserted: 0 };
   try {
-    const raw = await load();
+    // Stories already past the retention window are not stored: the prune would delete them anyway.
+    const cutoff = Date.now() - RETENTION_DAYS * 86_400_000;
+    const raw = (await load()).filter((r) => !r.publishedAt || r.publishedAt.getTime() > cutoff);
     result.fetched = raw.length;
 
     // Dedupe within the batch: ON CONFLICT DO UPDATE cannot touch the same row twice.

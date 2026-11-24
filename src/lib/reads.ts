@@ -3,8 +3,11 @@
  * cover them; the IndexedDB plumbing lives in readStore.ts.
  */
 
-/** Unsaved items older than this are pruned by the cron; the local read set follows the same window. */
-export const RETENTION_DAYS = 30;
+/**
+ * Unsaved items published longer ago than this are left out of the timeline, skipped on ingest
+ * and deleted by every full poll; the local read set follows the same window. Saved items stay.
+ */
+export const RETENTION_DAYS = 3;
 
 export type ReadEntry = { readAt: number; synced: boolean };
 export type ReadMap = Map<number, ReadEntry>;
