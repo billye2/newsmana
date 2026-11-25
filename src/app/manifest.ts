@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Served at /manifest.webmanifest. Icons live in public/ so the URLs are stable for installed apps. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "toolmana",
-    short_name: "toolmana",
+    name: "Newsmana",
+    short_name: "Newsmana",
     description: "Personal news reader",
     start_url: "/",
     display: "standalone",

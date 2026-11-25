@@ -257,7 +257,7 @@ export default async function Settings() {
           ))}
         </ul>
       </section>
-      <p className="text-xs text-zinc-400">toolmana v{APP_VERSION}</p>
+      <p className="text-xs text-zinc-400">Newsmana v{APP_VERSION}</p>
     </div>
   );
 }
