@@ -18,3 +18,18 @@ describe("parseFeed titles", () => {
     expect(parseFeed(xml)[0].title).toBe("Huang’s return");
   });
 });
+
+describe("Google News search feeds", () => {
+  it("drops the outlet suffix from the title and the link-only description", () => {
+    const xml = `<rss><channel><item>
+      <title>Wall Street recovers most early losses - AP News</title>
+      <link>https://news.google.com/rss/articles/abc?oc=5</link>
+      <pubDate>Wed, 25 Nov 2026 23:05:00 GMT</pubDate>
+      <description>&lt;a href="https://news.google.com/rss/articles/abc"&gt;Wall Street recovers most early losses&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;AP News&lt;/font&gt;</description>
+      <source url="https://apnews.com">AP News</source>
+    </item></channel></rss>`;
+    const [item] = parseFeed(xml);
+    expect(item.title).toBe("Wall Street recovers most early losses");
+    expect(item.summary).toBeUndefined();
+  });
+});

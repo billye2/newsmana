@@ -85,7 +85,22 @@ function fromRssItem(it: Node): RawItem | null {
     summary = undefined;
   }
 
-  return { url, title, summary: summary || undefined, publishedAt: date(it.pubDate) ?? date(it["dc:date"]), meta };
+  // Google News search feeds: the title ends in " - <outlet>" and the description is only the
+  // headline again as a link, so there is no summary to keep.
+  let cleanTitle = title;
+  if (safeHost(url) === "news.google.com") {
+    const outlet = text(it.source);
+    if (outlet && cleanTitle.endsWith(` - ${outlet}`)) cleanTitle = cleanTitle.slice(0, -(outlet.length + 3));
+    summary = undefined;
+  }
+
+  return {
+    url,
+    title: cleanTitle,
+    summary: summary || undefined,
+    publishedAt: date(it.pubDate) ?? date(it["dc:date"]),
+    meta,
+  };
 }
 
 /** Atom entry → RawItem. Knows about Reddit and YouTube extensions. */

@@ -60,6 +60,9 @@ with the Vercel account).
 - Paywalled outlets (migration `0005`), kept for headlines and feed summaries only: WSJ US
   Business and Economy, FT Companies, Lex and Alphaville, Bloomberg Economics and Industries,
   The Economist Business, NYT DealBook, Fortune, Investor's Business Daily.
+- AP Business (migration `0007`): AP's own feeds answer with a bot check, so this is a Google
+  News search feed of apnews.com headlines with market and economy words in the title.
+  Headlines only, no summaries; links pass through news.google.com.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
