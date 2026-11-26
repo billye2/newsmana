@@ -5,6 +5,7 @@ import {
   isRead,
   pendingIds,
   RETENTION_DAYS,
+  splitByDay,
   staleIds,
   type ReadMap,
 } from "../reads";
@@ -56,5 +57,21 @@ describe("on-device read state", () => {
       [3, { readAt: now - (RETENTION_DAYS - 1) * DAY, synced: true }],
     ]);
     expect(staleIds(old, now)).toEqual([1]);
+  });
+});
+
+describe("splitByDay", () => {
+  it("splits at local midnight and keeps undated stories with today", () => {
+    const now = new Date(2026, 10, 25, 9, 0).getTime();
+    const at = (h: number, d = 25) => new Date(2026, 10, d, h, 0).toISOString();
+    const list = [
+      { id: 1, publishedAt: at(8) },
+      { id: 2, publishedAt: at(0) },
+      { id: 3, publishedAt: null },
+      { id: 4, publishedAt: at(23, 24) },
+    ];
+    const { today, earlier } = splitByDay(list, now);
+    expect(today.map((i) => i.id)).toEqual([1, 2, 3]);
+    expect(earlier.map((i) => i.id)).toEqual([4]);
   });
 });

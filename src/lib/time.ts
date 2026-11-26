@@ -8,3 +8,8 @@ export function timeAgo(d: Date | string | null | undefined): string {
   if (s < 86400 * 14) return `${Math.floor(s / 86400)}d`;
   return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
+
+/** True when the moment is known and lies more than `ms` in the past. */
+export function olderThan(d: string | null | undefined, ms: number): boolean {
+  return !!d && Date.now() - new Date(d).getTime() > ms;
+}

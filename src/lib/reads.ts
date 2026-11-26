@@ -7,7 +7,7 @@
  * Unsaved items published longer ago than this are left out of the timeline, skipped on ingest
  * and deleted by every full poll; the local read set follows the same window. Saved items stay.
  */
-export const RETENTION_DAYS = 3;
+export const RETENTION_DAYS = 1;
 
 export type ReadEntry = { readAt: number; synced: boolean };
 export type ReadMap = Map<number, ReadEntry>;
@@ -42,6 +42,25 @@ export function applyLocalReads<T extends HasRead>(
 ): T[] {
   if (show !== "unread") return items;
   return items.filter((i) => !reads.has(i.id));
+}
+
+/**
+ * Splits a newest-first list at local midnight, so a story from yesterday cannot be read as
+ * today's. Stories without a publish time count as today.
+ */
+export function splitByDay<T extends { publishedAt: string | null }>(
+  items: T[],
+  now = Date.now(),
+): { today: T[]; earlier: T[] } {
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const start = midnight.getTime();
+  const today: T[] = [];
+  const earlier: T[] = [];
+  for (const i of items) {
+    (!i.publishedAt || new Date(i.publishedAt).getTime() >= start ? today : earlier).push(i);
+  }
+  return { today, earlier };
 }
 
 /** Per-source counts over the items actually on screen, keeping the server's source order. */

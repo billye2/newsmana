@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import type { Timeline as TimelineData } from "@/lib/queries";
-import { applyLocalReads, countBySource } from "@/lib/reads";
+import type { TimelineItem } from "@/lib/queries";
+import { applyLocalReads, countBySource, splitByDay } from "@/lib/reads";
+import { olderThan, timeAgo } from "@/lib/time";
 import * as readStore from "@/lib/readStore";
 import { ItemCard } from "./ItemCard";
 import { SyncButton } from "./SyncButton";
@@ -44,6 +46,24 @@ export function Timeline({
     for (const id of visibleIds) readStore.markRead(id);
     void readStore.flush().catch(() => {});
   };
+
+  /** Cards split at local midnight on the feed; the Saved page spans months, so no split there. */
+  const cards = (list: TimelineItem[]) => {
+    const card = (i: TimelineItem) => (
+      <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} autoBlock={autoBlock} />
+    );
+    if (basePath !== "/") return list.map(card);
+    const { today, earlier } = splitByDay(list);
+    return (
+      <>
+        {today.length > 0 && <DayHeading label="Today" count={today.length} />}
+        {today.map(card)}
+        {earlier.length > 0 && <DayHeading label="Yesterday" count={earlier.length} old />}
+        {earlier.map(card)}
+      </>
+    );
+  };
+  const fetchStale = olderThan(data.fetchedAt, STALE_FETCH_MS);
 
   const total = sourcesWithCounts.reduce((n, s) => n + s.count, 0);
   const current = sourcesWithCounts.find((s) => s.id === sourceId);
@@ -116,15 +136,25 @@ export function Timeline({
       {/* Lists wait for the device's read set so stories read last session never flash before hiding. */}
       {!loaded ? null : (
         <>
+          {basePath === "/" && data.fetchedAt && (
+            <p
+              className={`mb-3 px-3 text-xs ${
+                fetchStale ? "font-semibold text-amber-700 dark:text-amber-400" : "text-zinc-500"
+              }`}
+            >
+              {timeAgo(data.fetchedAt) === "now"
+                ? "last fetched just now"
+                : `last fetched ${timeAgo(data.fetchedAt)} ago`}
+              {fetchStale && " · headlines may be behind the market"}
+            </p>
+          )}
           {matched.length > 0 && (
             <section className="mb-4">
               <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
                 Matched · {matched.length}
               </h2>
               <ul className="rounded-lg border border-amber-200 dark:border-amber-900">
-                {matched.map((i) => (
-                  <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} autoBlock={autoBlock} />
-                ))}
+                {cards(matched)}
               </ul>
             </section>
           )}
@@ -141,9 +171,7 @@ export function Timeline({
               </p>
             ) : (
               <ul className="rounded-lg border border-zinc-200 dark:border-zinc-800">
-                {plain.map((i) => (
-                  <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} autoBlock={autoBlock} />
-                ))}
+                {cards(plain)}
               </ul>
             )}
           </section>
@@ -163,6 +191,23 @@ export function Timeline({
         </>
       )}
     </div>
+  );
+}
+
+/** Longer than this since the last fetch and the feed says so in amber. */
+const STALE_FETCH_MS = 6 * 3_600_000;
+
+function DayHeading({ label, count, old }: { label: string; count: number; old?: boolean }) {
+  return (
+    <li
+      className={`border-b border-zinc-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide dark:border-zinc-800 ${
+        old
+          ? "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+          : "bg-zinc-50 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+      }`}
+    >
+      {label} · {count}
+    </li>
   );
 }
 

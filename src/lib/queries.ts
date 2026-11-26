@@ -27,6 +27,11 @@ export type Timeline = {
   plain: TimelineItem[];
   hidden: TimelineItem[];
   sources: { id: number; name: string; count: number }[];
+  /**
+   * When the least recently fetched enabled source was last fetched: the feed as a whole is
+   * at least this fresh. Null before the first fetch.
+   */
+  fetchedAt: string | null;
 };
 
 export async function loadRules(): Promise<CompiledRules> {
@@ -102,16 +107,26 @@ export async function loadTimeline(opts: {
     .map((f) => termToLikePattern(f.term))
     .filter((p): p is string => !!p)
     .map((p) => sql`${text} ILIKE ${p}`);
-  const [newest, candidates] = await Promise.all([
+  const [newest, candidates, [fetched]] = await Promise.all([
     select(),
     opts.show !== "saved" && likes.length ? select(or(...likes)) : Promise.resolve([]),
+    db
+      .select({ at: sql<string | null>`min(${sources.lastFetchedAt})` })
+      .from(sources)
+      .where(eq(sources.enabled, true)),
   ]);
   const seen = new Set(newest.map((r) => r.id));
   const rows = [...newest, ...candidates.filter((r) => !seen.has(r.id))].sort(
     (a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0),
   );
 
-  const out: Timeline = { matched: [], plain: [], hidden: [], sources: [] };
+  const out: Timeline = {
+    matched: [],
+    plain: [],
+    hidden: [],
+    sources: [],
+    fetchedAt: fetched?.at ? new Date(fetched.at).toISOString() : null,
+  };
   const perSource = new Map<number, { id: number; name: string; count: number }>();
   for (const r of rows) {
     const c = classify(r, rules);

@@ -42,10 +42,12 @@ with the Vercel account).
   database. Can be turned off in Settings.
 - Installable: web app manifest plus a newspaper icon (`public/icon.svg`, with PNG fallbacks for
   iOS home screens), so "Add to Home Screen" gets a proper name and icon.
-- Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 3-day
-  retention: unsaved stories published more than 3 days ago leave the timeline, are skipped on
+- Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 1-day
+  retention (so a stale headline cannot pass for today's market news): unsaved stories
+  published more than 24 hours ago leave the timeline, are skipped on
   ingest and are deleted from the database by every full poll, and the on-device read set
-  forgets them on the same window. Saved items are kept.
+  forgets them on the same window. Saved items are kept. The feed says when it was last
+  fetched (amber past 6 hours) and splits each list into Today and Yesterday at local midnight.
 - Finance sources (migration `0002`): the outlets in the News column of finviz.com/news.ashx,
   one feed each — Bloomberg Markets, MarketWatch, WSJ Markets, CNBC Finance, Fox Business, NYT
   Business, BBC Business, Yahoo Finance (its S&P 500 headline feed; the general one is gone).
