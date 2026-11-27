@@ -92,3 +92,12 @@ export const AUTOBLOCK_COOKIE = "autoblock";
 export async function getAutoBlock(): Promise<boolean> {
   return (await cookies()).get(AUTOBLOCK_COOKIE)?.value !== "off";
 }
+
+/* ---------- auto-read on scroll ---------- */
+
+export const AUTOREAD_COOKIE = "autoread";
+
+/** Scrolling a story's ✓ bar off the top marks it read, unless the cookie says "off". */
+export async function getAutoRead(): Promise<boolean> {
+  return (await cookies()).get(AUTOREAD_COOKIE)?.value !== "off";
+}

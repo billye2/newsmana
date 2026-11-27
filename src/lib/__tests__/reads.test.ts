@@ -75,3 +75,15 @@ describe("splitByDay", () => {
     expect(earlier.map((i) => i.id)).toEqual([4]);
   });
 });
+
+describe("applyLocalReads with scroll-read stories", () => {
+  it("keeps a kept story in the unread view and still drops other local reads", () => {
+    const items = [1, 2, 3].map((id) => ({ id, readAt: null }));
+    const reads = new Map([
+      [1, { readAt: 1, synced: false }],
+      [2, { readAt: 1, synced: false }],
+    ]);
+    const out = applyLocalReads(items, reads, "unread", new Set([2]));
+    expect(out.map((i) => i.id)).toEqual([2, 3]);
+  });
+});

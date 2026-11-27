@@ -9,6 +9,7 @@ import {
   STREAK_LIMIT,
   FONT_SIZES,
   getAutoBlock,
+  getAutoRead,
   getBlock,
   getFontSize,
   getShowThumbnails,
@@ -28,6 +29,7 @@ import {
   setTheme,
   startBlock,
   toggleAutoBlock,
+  toggleAutoRead,
   toggleKeyword,
   toggleThumbnails,
   toggleSource,
@@ -47,7 +49,7 @@ const input =
 
 export default async function Settings() {
   await ensureSeeded();
-  const [srcs, kws, theme, fontSize, showThumbnails, block, autoBlock] =
+  const [srcs, kws, theme, fontSize, showThumbnails, block, autoBlock, autoRead] =
     await Promise.all([
       loadAllSources(),
       getDb().select().from(keywords).orderBy(keywords.term),
@@ -56,6 +58,7 @@ export default async function Settings() {
       getShowThumbnails(),
       getBlock(),
       getAutoBlock(),
+      getAutoRead(),
     ]);
   const favorites = kws.filter((k) => k.kind === "favorite");
   const negatives = kws.filter((k) => k.kind === "negative");
@@ -125,6 +128,20 @@ export default async function Settings() {
           </button>
           <span className="text-xs text-zinc-500">
             thumbnails {showThumbnails ? "on" : "off"}
+          </span>
+        </form>
+      </section>
+
+      <section>
+        <h1 className="mb-2 text-lg font-semibold">Reading</h1>
+        <form action={toggleAutoRead} className="flex items-center gap-2">
+          <input type="hidden" name="on" value={String(!autoRead)} />
+          <button className={btn}>
+            {autoRead ? "turn off auto-read" : "turn on auto-read"}
+          </button>
+          <span className="text-xs text-zinc-500">
+            auto-read {autoRead ? "on" : "off"}: a story is marked read when
+            its ✓ bar scrolls off the top of the feed
           </span>
         </form>
       </section>

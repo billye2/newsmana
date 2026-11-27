@@ -1,6 +1,6 @@
 import { Blocked } from "@/components/Blocked";
 import { Timeline } from "@/components/Timeline";
-import { getAutoBlock, getBlock, getShowThumbnails } from "@/lib/prefs";
+import { getAutoBlock, getAutoRead, getBlock, getShowThumbnails } from "@/lib/prefs";
 import { loadTimeline } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +17,11 @@ export default async function Home({
   const sp = await searchParams;
   const sourceId = Number(sp.source) || undefined;
   const show = sp.show === "all" ? "all" : "unread";
-  const [data, showThumbnails, autoBlock] = await Promise.all([
+  const [data, showThumbnails, autoBlock, autoRead] = await Promise.all([
     loadTimeline({ sourceId, show }),
     getShowThumbnails(),
     getAutoBlock(),
+    getAutoRead(),
   ]);
   return (
     <Timeline
@@ -30,6 +31,7 @@ export default async function Home({
       show={show}
       showThumbnails={showThumbnails}
       autoBlock={autoBlock}
+      autoRead={autoRead}
     />
   );
 }

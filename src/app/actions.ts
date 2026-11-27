@@ -11,6 +11,7 @@ import { normaliseTerm } from "@/lib/match";
 import { pollAll, pollSource } from "@/lib/poll";
 import {
   AUTOBLOCK_COOKIE,
+  AUTOREAD_COOKIE,
   DEFAULT_FONT_SIZE,
   FONT_COOKIE,
   getFontSize,
@@ -90,6 +91,19 @@ export async function toggleAutoBlock(formData: FormData) {
       sameSite: "lax",
     });
   revalidatePath("/settings");
+}
+
+/** Turn marking stories read by scrolling past them on or off. */
+export async function toggleAutoRead(formData: FormData) {
+  const jar = await cookies();
+  if (formData.get("on") === "true") jar.delete(AUTOREAD_COOKIE);
+  else
+    jar.set(AUTOREAD_COOKIE, "off", {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  revalidatePath("/", "layout");
 }
 
 /**

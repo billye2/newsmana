@@ -13,15 +13,17 @@ const DB_NAME = "toolmana";
 const STORE = "reads";
 const DB_VERSION = 1;
 
-type Snapshot = { loaded: boolean; reads: ReadMap };
+/** `kept`: ids read by scrolling past this session; the unread view leaves them in place. */
+type Snapshot = { loaded: boolean; reads: ReadMap; kept: ReadonlySet<number> };
 
 let reads: ReadMap = new Map();
-let snapshot: Snapshot = { loaded: false, reads };
-const SERVER_SNAPSHOT: Snapshot = { loaded: false, reads: new Map() };
+let kept: ReadonlySet<number> = new Set();
+let snapshot: Snapshot = { loaded: false, reads, kept };
+const SERVER_SNAPSHOT: Snapshot = { loaded: false, reads: new Map(), kept: new Set() };
 const listeners = new Set<() => void>();
 
 function emit() {
-  snapshot = { loaded: snapshot.loaded, reads };
+  snapshot = { loaded: snapshot.loaded, reads, kept };
   for (const l of listeners) l();
 }
 
@@ -110,7 +112,7 @@ function load(): Promise<void> {
         });
       }
     }
-    snapshot = { loaded: true, reads };
+    snapshot = { loaded: true, reads, kept };
     for (const l of listeners) l();
   })();
   return loadPromise;
@@ -135,8 +137,10 @@ export function useReads(): Snapshot {
 
 /* ---------- mutations ---------- */
 
-export function markRead(id: number) {
+/** `keep` leaves the story on screen in the unread view until the next load (scroll-reads). */
+export function markRead(id: number, keep = false) {
   if (reads.has(id)) return;
+  if (keep) kept = new Set(kept).add(id);
   const entry: ReadEntry = { readAt: Date.now(), synced: false };
   reads = new Map(reads).set(id, entry);
   emit();

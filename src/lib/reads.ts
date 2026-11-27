@@ -34,14 +34,19 @@ export function isRead(item: HasRead, reads: ReadMap): boolean {
   return !!item.readAt || reads.has(item.id);
 }
 
-/** The unread view drops items this device has read; every other view keeps them. */
+/**
+ * The unread view drops items this device has read; every other view keeps them. Items in
+ * `kept` (read by scrolling past) stay where they are, so the page does not jump under the
+ * reader's thumb; they go at the next load.
+ */
 export function applyLocalReads<T extends HasRead>(
   items: T[],
   reads: ReadMap,
   show: "unread" | "all" | "saved",
+  kept?: ReadonlySet<number>,
 ): T[] {
   if (show !== "unread") return items;
-  return items.filter((i) => !reads.has(i.id));
+  return items.filter((i) => !reads.has(i.id) || !!kept?.has(i.id));
 }
 
 /**

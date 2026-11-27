@@ -16,6 +16,7 @@ export function Timeline({
   show,
   showThumbnails = true,
   autoBlock,
+  autoRead = false,
 }: {
   data: TimelineData;
   basePath: string;
@@ -23,14 +24,22 @@ export function Timeline({
   show: "unread" | "all" | "saved";
   showThumbnails?: boolean;
   autoBlock: boolean;
+  /** Mark a story read when its ✓ bar scrolls off the top (Settings toggle; feed only). */
+  autoRead?: boolean;
 }) {
-  const { loaded, reads } = readStore.useReads();
-  // The server filters reads it knows about; reads still only on this device are dropped here.
-  const matched = applyLocalReads(data.matched, reads, show);
-  const plain = applyLocalReads(data.plain, reads, show);
+  const { loaded, reads, kept } = readStore.useReads();
+  // The server filters reads it knows about; reads still only on this device are dropped here,
+  // except stories read by scrolling past, which stay in place (dimmed) until the next load.
+  const matched = applyLocalReads(data.matched, reads, show, kept);
+  const plain = applyLocalReads(data.plain, reads, show, kept);
   const hidden = applyLocalReads(data.hidden, reads, show);
-  const visibleIds = [...matched, ...plain].map((i) => i.id);
-  const sourcesWithCounts = countBySource(data.sources, [...matched, ...plain]);
+  // Counts and "mark all read" are about what is still unread, not the dimmed leftovers.
+  const fresh = (list: TimelineItem[]) => (show === "unread" ? list.filter((i) => !reads.has(i.id)) : list);
+  const matchedFresh = fresh(matched);
+  const plainFresh = fresh(plain);
+  const visibleIds = [...matchedFresh, ...plainFresh].map((i) => i.id);
+  const sourcesWithCounts = countBySource(data.sources, [...matchedFresh, ...plainFresh]);
+  const scrollReads = autoRead && basePath === "/";
 
   const q = (over: { source?: number; show?: string }) => {
     const p = new URLSearchParams();
@@ -50,15 +59,21 @@ export function Timeline({
   /** Cards split at local midnight on the feed; the Saved page spans months, so no split there. */
   const cards = (list: TimelineItem[]) => {
     const card = (i: TimelineItem) => (
-      <ItemCard key={i.id} item={i} showThumbnails={showThumbnails} autoBlock={autoBlock} />
+      <ItemCard
+        key={i.id}
+        item={i}
+        showThumbnails={showThumbnails}
+        autoBlock={autoBlock}
+        autoRead={scrollReads}
+      />
     );
     if (basePath !== "/") return list.map(card);
     const { today, earlier } = splitByDay(list);
     return (
       <>
-        {today.length > 0 && <DayHeading label="Today" count={today.length} />}
+        {today.length > 0 && <DayHeading label="Today" count={fresh(today).length} />}
         {today.map(card)}
-        {earlier.length > 0 && <DayHeading label="Yesterday" count={earlier.length} old />}
+        {earlier.length > 0 && <DayHeading label="Yesterday" count={fresh(earlier).length} old />}
         {earlier.map(card)}
       </>
     );
@@ -151,7 +166,7 @@ export function Timeline({
           {matched.length > 0 && (
             <section className="mb-4">
               <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-                Matched · {matched.length}
+                Matched · {matchedFresh.length}
               </h2>
               <ul className="rounded-lg border border-amber-200 dark:border-amber-900">
                 {cards(matched)}
@@ -162,7 +177,7 @@ export function Timeline({
           <section>
             {matched.length > 0 && (
               <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                Everything else · {plain.length}
+                Everything else · {plainFresh.length}
               </h2>
             )}
             {plain.length === 0 && matched.length === 0 ? (
@@ -175,6 +190,13 @@ export function Timeline({
               </ul>
             )}
           </section>
+
+          {/* Room for the last stories' ✓ bars to scroll off the top. */}
+          {scrollReads && matched.length + plain.length > 0 && (
+            <div aria-hidden className="h-[85vh] pt-6 text-center text-xs text-zinc-400 dark:text-zinc-600">
+              end of the feed
+            </div>
+          )}
 
           {hidden.length > 0 && (
             <details className="mt-4 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700">
