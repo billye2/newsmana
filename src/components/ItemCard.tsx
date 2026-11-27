@@ -28,18 +28,21 @@ export function ItemCard({
   const m = item.meta;
   const isRead = computeIsRead(item, reads);
 
-  // Auto-read: the bar must first be seen on screen, then leave past the pinned menu. A bar
-  // that starts above the screen (restored scroll position) or leaves at the bottom is ignored.
+  // Auto-read: the bar must leave past the pinned menu. A bar that is already above the screen
+  // when first observed (restored scroll position) or that leaves at the bottom is ignored.
   const barRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const bar = barRef.current;
     if (!autoRead || isRead || !bar || typeof IntersectionObserver === "undefined") return;
     const menu = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
-    let seen = false;
+    // A fast flick can carry a bar from below the screen to above it between two reports,
+    // so "was on screen or below it" counts, not only "was on screen".
+    let wasBelow = false;
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) seen = true;
-        else if (seen && e.boundingClientRect.bottom <= menu + 1) readStore.markRead(item.id, true);
+        const above = !e.isIntersecting && e.boundingClientRect.bottom <= menu + 1;
+        if (!above) wasBelow = true;
+        else if (wasBelow) readStore.markRead(item.id, true);
       },
       { rootMargin: `-${Math.ceil(menu)}px 0px 0px 0px` },
     );
