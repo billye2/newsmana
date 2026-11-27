@@ -30,7 +30,7 @@ with the Vercel account).
 - Settings page: sources (add, rename, change URL, enable/disable, fetch now, delete, last
   error per source) and keywords. Pasting a YouTube channel page or a subreddit page resolves
   to its feed URL.
-- "fetch all now" at the top of Settings polls every enabled source in one go (the same run as
+- "fetch all now" at the top of Settings first syncs this device's read stories (so ones read by scrolling past leave the list), then polls every enabled source in one go (the same run as
   the cron) and reports how many sources were fetched, how many stories were new, and how many
   failed.
 - Appearance: theme (system/light/dark), text size, thumbnails on/off. Stored in cookies per

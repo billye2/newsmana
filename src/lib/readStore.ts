@@ -147,6 +147,13 @@ export function markRead(id: number, keep = false) {
   void tx("readwrite", (s) => s.put(entry, id));
 }
 
+/** Stop holding scroll-read stories in place; the unread view drops them at once. */
+export function clearKept() {
+  if (!kept.size) return;
+  kept = new Set();
+  emit();
+}
+
 /** Forget a local read. Returns true when the server had been told, so the caller must undo it there too. */
 export function markUnread(id: number): boolean {
   const e = reads.get(id);
