@@ -43,7 +43,10 @@ with the Vercel account).
   database. Can be turned off in Settings.
 - Installable: web app manifest plus a newspaper icon (`public/icon.svg`, with PNG fallbacks for
   iOS home screens), so "Add to Home Screen" gets a proper name and icon.
-- Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). 1-day
+- Dedupe by canonical URL (tracking params stripped, meaningful fragments kept). On top of
+  that the feed shows one story per headline (case and punctuation ignored, earliest published
+  copy kept), and a story whose headline twin has been read counts as read. Nothing is
+  deleted for this; the Saved page is not collapsed. 1-day
   retention (so a stale headline cannot pass for today's market news): unsaved stories
   published more than 24 hours ago leave the timeline, are skipped on
   ingest and are deleted from the database by every full poll, and the on-device read set

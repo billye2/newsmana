@@ -1,8 +1,13 @@
-import { and, desc, eq, gt, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, notExists, or, sql, type SQL } from "drizzle-orm";
+import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { getDb } from "@/db";
 import { items, keywords, sources, type ItemMeta } from "@/db/schema";
 import { classify, compileRules, termToLikePattern, type CompiledRules, type MatchStatus } from "./match";
+import { dropDuplicateTitles, MIN_TITLE_KEY } from "./dedupe";
 import { RETENTION_DAYS } from "./poll";
+
+/** SQL twin of `titleKey` in dedupe.ts. */
+const titleKeySql = (col: AnyPgColumn) => sql`btrim(regexp_replace(lower(${col}), '[^a-z0-9]+', ' ', 'g'))`;
 
 export type TitlePart = { text: string; hit: boolean };
 
@@ -74,7 +79,25 @@ export async function loadTimeline(opts: {
   if (opts.show === "saved") where.push(isNotNull(items.savedAt));
   else {
     where.push(gt(items.publishedAt, cutoff));
-    if (opts.show === "unread") where.push(isNull(items.readAt));
+    if (opts.show === "unread") {
+      where.push(isNull(items.readAt));
+      // A story whose headline twin has been read is read too, wherever the twin came from.
+      const twin = alias(items, "twin");
+      where.push(
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(twin)
+            .where(
+              and(
+                isNotNull(twin.readAt),
+                sql`${titleKeySql(twin.title)} = ${titleKeySql(items.title)}`,
+                sql`length(${titleKeySql(items.title)}) >= ${MIN_TITLE_KEY}`,
+              ),
+            ),
+        ),
+      );
+    }
   }
   if (opts.sourceId) where.push(eq(items.sourceId, opts.sourceId));
 
@@ -116,9 +139,11 @@ export async function loadTimeline(opts: {
       .where(eq(sources.enabled, true)),
   ]);
   const seen = new Set(newest.map((r) => r.id));
-  const rows = [...newest, ...candidates.filter((r) => !seen.has(r.id))].sort(
+  const merged = [...newest, ...candidates.filter((r) => !seen.has(r.id))].sort(
     (a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0),
   );
+  // One story per headline on the feed; the Saved page shows exactly what was saved.
+  const rows = opts.show === "saved" ? merged : dropDuplicateTitles(merged);
 
   const out: Timeline = {
     matched: [],

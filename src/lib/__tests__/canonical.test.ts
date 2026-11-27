@@ -21,4 +21,10 @@ describe("canonicalUrl", () => {
   it("returns input for garbage", () => {
     expect(canonicalUrl("not a url")).toBe("not a url");
   });
+  it("drops the per-feed mod tag on Dow Jones sites only", () => {
+    expect(canonicalUrl("https://www.wsj.com/opinion/a-33b21d47?mod=rss_markets_main")).toBe(
+      canonicalUrl("https://www.wsj.com/opinion/a-33b21d47?mod=pls_whats_news_us_business_f"),
+    );
+    expect(canonicalUrl("https://example.com/a?mod=2")).toBe("https://example.com/a?mod=2");
+  });
 });

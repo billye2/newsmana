@@ -57,6 +57,13 @@
       "when": 1795670448394,
       "tag": "0007_add_ap_business_source",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795762377372,
+      "tag": "0008_strip_dowjones_mod_param",
+      "breakpoints": true
     }
   ]
 }
