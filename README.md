@@ -34,7 +34,7 @@ with the Vercel account).
   the cron) and reports how many sources were fetched, how many stories were new, and how many
   failed.
 - Appearance: theme (system/light/dark), text size, thumbnails on/off. Light mode is warm
-  paper (`#f8f1e3`, in the manner of Apple Books) with warm-tinted greys, not white. Stored in cookies per
+  paper (`#fefcf3`, in the manner of Apple Books) with warm-tinted greys, not white. Stored in cookies per
   browser, rendered server-side so there is no flash.
 - Touch grass: a button in Settings locks the timeline and Saved pages for 30 minutes behind a
   countdown. No early unlock; it is a cookie, so it applies to the browser you tapped it in.

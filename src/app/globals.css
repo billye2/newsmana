@@ -17,39 +17,39 @@
 
 /*
  * Light mode is warm paper, not white (the user found pure white blinding and asked for
- * something like Apple Books). The page colour is `paper`; the light greys used for borders,
+ * something like Apple Books, then supplied a screenshot of the exact cream, #fefcf3). The page colour is `paper`; the light greys used for borders,
  * bands and muted text are re-tinted warm here so nothing reads as cold grey on cream. Only
  * the light theme is touched: dark mode keeps the stock zinc scale.
  */
 @theme {
-  --color-paper: #f8f1e3;
+  --color-paper: #fefcf3;
 }
 
 @layer base {
   :root:where([data-theme="light"]) {
-    --color-zinc-50: #f1e8d6;
-    --color-zinc-100: #ece2cd;
-    --color-zinc-200: #e0d5bd;
-    --color-zinc-300: #cfc2a7;
-    --color-zinc-400: #a59a85;
-    --color-zinc-500: #7a705f;
-    --color-zinc-600: #5c5345;
-    --color-zinc-700: #463e33;
-    --color-zinc-900: #2b251d;
-    --color-amber-50: #f6e3b4;
+    --color-zinc-50: #f7f4e8;
+    --color-zinc-100: #f2eee1;
+    --color-zinc-200: #e6e2d3;
+    --color-zinc-300: #d5d0c0;
+    --color-zinc-400: #a39f93;
+    --color-zinc-500: #75716a;
+    --color-zinc-600: #57534c;
+    --color-zinc-700: #423f39;
+    --color-zinc-900: #1c1a17;
+    --color-amber-50: #fcf0c8;
   }
   @media (prefers-color-scheme: light) {
     :root:where(:not([data-theme="dark"])) {
-      --color-zinc-50: #f1e8d6;
-      --color-zinc-100: #ece2cd;
-      --color-zinc-200: #e0d5bd;
-      --color-zinc-300: #cfc2a7;
-      --color-zinc-400: #a59a85;
-      --color-zinc-500: #7a705f;
-      --color-zinc-600: #5c5345;
-      --color-zinc-700: #463e33;
-      --color-zinc-900: #2b251d;
-      --color-amber-50: #f6e3b4;
+      --color-zinc-50: #f7f4e8;
+      --color-zinc-100: #f2eee1;
+      --color-zinc-200: #e6e2d3;
+      --color-zinc-300: #d5d0c0;
+      --color-zinc-400: #a39f93;
+      --color-zinc-500: #75716a;
+      --color-zinc-600: #57534c;
+      --color-zinc-700: #423f39;
+      --color-zinc-900: #1c1a17;
+      --color-amber-50: #fcf0c8;
     }
   }
 }
