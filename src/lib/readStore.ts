@@ -13,7 +13,7 @@ const DB_NAME = "toolmana";
 const STORE = "reads";
 const DB_VERSION = 1;
 
-/** `kept`: ids read by scrolling past this session; the unread view leaves them in place. */
+/** `kept`: ids read by scrolling past or opening this session; the unread view leaves them in place. */
 type Snapshot = { loaded: boolean; reads: ReadMap; kept: ReadonlySet<number> };
 
 let reads: ReadMap = new Map();

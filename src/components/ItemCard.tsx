@@ -50,10 +50,13 @@ export function ItemCard({
     return () => io.disconnect();
   }, [autoRead, isRead, item.id]);
 
-  /** Title click: remember locally, count toward the streak. No server call. */
+  /**
+   * Title click: remember locally, count toward the streak. No server call. The story stays
+   * dimmed in place (like one read by scrolling) so the list is unchanged on the way back.
+   */
   const onOpen = () => {
     if (isRead) return;
-    readStore.markRead(item.id);
+    readStore.markRead(item.id, true);
     if (autoBlock && recordOpen()) router.refresh();
   };
 
