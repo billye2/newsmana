@@ -154,7 +154,7 @@ export function Timeline({
           {basePath === "/" && data.fetchedAt && (
             <p
               className={`mb-3 px-3 text-xs ${
-                fetchStale ? "font-semibold text-amber-700 dark:text-amber-400" : "text-zinc-500"
+                fetchStale ? "font-semibold text-red-700 dark:text-amber-400" : "text-zinc-500"
               }`}
             >
               {timeAgo(data.fetchedAt) === "now"

@@ -16,40 +16,49 @@
 }
 
 /*
- * Light mode is warm paper, not white (the user found pure white blinding and asked for
- * something like Apple Books, then supplied a screenshot of the exact cream, #fefcf3). The page colour is `paper`; the light greys used for borders,
- * bands and muted text are re-tinted warm here so nothing reads as cold grey on cream. Only
- * the light theme is touched: dark mode keeps the stock zinc scale.
+ * Light mode is "Mist": a cool neutral grey page (`paper`), not white and not cream. The user
+ * found white blinding, then rejected cream and any yellow, and picked this from five grey
+ * candidates. The light greys are re-tinted cool to sit on it, and the amber scale (matched
+ * stories, keyword highlight) is remapped to soft blue. Only the light theme is touched: dark
+ * mode keeps the stock zinc and amber scales.
  */
 @theme {
-  --color-paper: #fefcf3;
+  --color-paper: #eceef1;
 }
 
 @layer base {
   :root:where([data-theme="light"]) {
-    --color-zinc-50: #f7f4e8;
-    --color-zinc-100: #f2eee1;
-    --color-zinc-200: #e6e2d3;
-    --color-zinc-300: #d5d0c0;
-    --color-zinc-400: #a39f93;
-    --color-zinc-500: #75716a;
-    --color-zinc-600: #57534c;
-    --color-zinc-700: #423f39;
-    --color-zinc-900: #1c1a17;
-    --color-amber-50: #fcf0c8;
+    --color-zinc-50: #e6e9ed;
+    --color-zinc-100: #e3e6ea;
+    --color-zinc-200: #d5d9df;
+    --color-zinc-300: #bfc5cd;
+    --color-zinc-400: #9aa1ab;
+    --color-zinc-500: #6c727c;
+    --color-zinc-600: #4d525a;
+    --color-zinc-700: #3a3e45;
+    --color-zinc-900: #1b1d21;
+    --color-amber-50: #d1e2fd;
+    --color-amber-200: #b5cdf3;
+    --color-amber-500: #3b76d6;
+    --color-amber-600: #2f63bd;
+    --color-amber-700: #1f55b0;
   }
   @media (prefers-color-scheme: light) {
     :root:where(:not([data-theme="dark"])) {
-      --color-zinc-50: #f7f4e8;
-      --color-zinc-100: #f2eee1;
-      --color-zinc-200: #e6e2d3;
-      --color-zinc-300: #d5d0c0;
-      --color-zinc-400: #a39f93;
-      --color-zinc-500: #75716a;
-      --color-zinc-600: #57534c;
-      --color-zinc-700: #423f39;
-      --color-zinc-900: #1c1a17;
-      --color-amber-50: #fcf0c8;
+      --color-zinc-50: #e6e9ed;
+      --color-zinc-100: #e3e6ea;
+      --color-zinc-200: #d5d9df;
+      --color-zinc-300: #bfc5cd;
+      --color-zinc-400: #9aa1ab;
+      --color-zinc-500: #6c727c;
+      --color-zinc-600: #4d525a;
+      --color-zinc-700: #3a3e45;
+      --color-zinc-900: #1b1d21;
+      --color-amber-50: #d1e2fd;
+      --color-amber-200: #b5cdf3;
+      --color-amber-500: #3b76d6;
+      --color-amber-600: #2f63bd;
+      --color-amber-700: #1f55b0;
     }
   }
 }

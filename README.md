@@ -33,8 +33,7 @@ with the Vercel account).
 - "fetch all now" at the top of Settings first syncs this device's read stories (so ones read by scrolling past leave the list), then polls every enabled source in one go (the same run as
   the cron) and reports how many sources were fetched, how many stories were new, and how many
   failed.
-- Appearance: theme (system/light/dark), text size, thumbnails on/off. Light mode is warm
-  paper (`#fefcf3`, in the manner of Apple Books) with warm-tinted greys, not white. Stored in cookies per
+- Appearance: theme (system/light/dark), text size, thumbnails on/off. Light mode is a cool grey ("Mist", `#eceef1`) with cool-tinted greys, not white or cream; matched stories and highlighted keywords are soft blue there, not yellow. Stored in cookies per
   browser, rendered server-side so there is no flash.
 - Touch grass: a button in Settings locks the timeline and Saved pages for 30 minutes behind a
   countdown. No early unlock; it is a cookie, so it applies to the browser you tapped it in.
@@ -52,7 +51,7 @@ with the Vercel account).
   published more than 24 hours ago leave the timeline, are skipped on
   ingest and are deleted from the database by every full poll, and the on-device read set
   forgets them on the same window. Saved items are kept. The feed says when it was last
-  fetched (amber past 6 hours) and splits each list into Today and Yesterday at local midnight.
+  fetched (red past 6 hours, amber in dark mode) and splits each list into Today and Yesterday at local midnight.
 - Finance sources (migration `0002`): the outlets in the News column of finviz.com/news.ashx,
   one feed each — Bloomberg Markets, MarketWatch, WSJ Markets, CNBC Finance, Fox Business, NYT
   Business, BBC Business, Yahoo Finance (its S&P 500 headline feed; the general one is gone).
