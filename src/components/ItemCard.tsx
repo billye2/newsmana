@@ -85,7 +85,7 @@ export function ItemCard({
           target="_blank"
           rel="noopener noreferrer"
           onClick={onOpen}
-          className="block text-[15px] font-medium leading-snug text-zinc-900 hover:underline dark:text-zinc-100"
+          className="block text-[0.9375rem] font-medium leading-snug text-zinc-900 hover:underline dark:text-zinc-100"
         >
           {item.titleParts.map((p, i) =>
             p.hit ? (
