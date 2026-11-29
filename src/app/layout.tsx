@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ReadSync } from "@/components/ReadSync";
+import { SyncButton } from "@/components/SyncButton";
 import { getFontSize, getTheme } from "@/lib/prefs";
 import "./globals.css";
 
@@ -55,6 +56,8 @@ export default async function RootLayout({
             >
               Settings
             </Link>
+            {/* In the pinned menu so the dimmed (already read) stories can be cleared from any scroll position. */}
+            <SyncButton />
           </nav>
         </header>
         <main className="mx-auto max-w-3xl px-2 py-4 sm:px-4">{children}</main>

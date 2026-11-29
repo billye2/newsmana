@@ -18,7 +18,7 @@ with the Vercel account).
   stored per item), so most posts can be judged and marked read without opening them.
 - Read state is kept on the device (IndexedDB), so a click costs no database query. Pending
   reads are pushed to the server in one batch when the app opens or returns to the foreground,
-  or right away with the "sync N" button in the feed header. That button also removes the dimmed (already read) stories from the list; when a background sync got there first it reads "clear N read" and only does the removing. A new browser starts from the
+  or right away with the "sync N" button, which sits in the pinned menu next to Settings and in the feed header. That button also removes the dimmed (already read) stories from the list; when a background sync got there first it reads "clear N read" and only does the removing. A new browser starts from the
   server's copy; saves are still written to the server immediately.
 - Favorite keywords boost: matches float into a "Matched" group with the term highlighted.
   Negative keywords hide; negative always wins. Hidden items collapse into an expandable
