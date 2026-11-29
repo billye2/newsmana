@@ -1,10 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { pendingIds } from "@/lib/reads";
 import * as readStore from "@/lib/readStore";
 
 type Status = "idle" | "syncing" | "done" | "error";
+
+/**
+ * Drop the dimmed stories without moving the reader. Removing cards above the screen shortens
+ * the page, and iPhone Safari does not compensate, so the first unread story on screen is
+ * pinned: its position is measured before and after and the scroll is corrected by the gap.
+ */
+function clearKeptInPlace() {
+  const menu = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+  const anchor = [...document.querySelectorAll<HTMLElement>('li[data-story="unread"]')].find(
+    (el) => el.getBoundingClientRect().bottom > menu,
+  );
+  const before = anchor?.getBoundingClientRect().top;
+  flushSync(() => readStore.clearKept());
+  if (!anchor?.isConnected || before === undefined) return;
+  const shift = anchor.getBoundingClientRect().top - before;
+  if (shift) window.scrollBy(0, shift);
+}
 
 /**
  * Pushes reads this device has not told the server about yet, then drops the dimmed stories
@@ -26,7 +44,7 @@ export function SyncButton() {
     setStatus("syncing");
     try {
       await readStore.flush();
-      readStore.clearKept();
+      clearKeptInPlace();
       setStatus("done");
     } catch {
       setStatus("error");

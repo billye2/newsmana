@@ -71,6 +71,7 @@ export function ItemCard({
 
   return (
     <li
+      data-story={isRead ? "read" : "unread"}
       className={`group flex gap-3 border-b border-zinc-200 px-3 py-3 dark:border-zinc-800 ${
         item.status === "matched" ? "bg-amber-50/60 dark:bg-amber-950/20" : ""
       } ${isRead ? "opacity-60" : ""}`}
