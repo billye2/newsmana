@@ -78,9 +78,12 @@ with the Vercel account).
 - SCMP Business (migration `0011`): the South China Morning Post's Business feed
   (`scmp.com/rss/92/feed`), which carries its markets, banking and finance, companies, China
   business and commodities stories with summaries. SCMP has no separate finance feed. A few
-  entries are sponsored pieces (links under `/presented/` or `/native/`). The economy feeds
-  (`/rss/12/feed` Global Economy, `/rss/318421/feed` China Economy) barely overlap with it and
-  are not added.
+  entries are sponsored pieces (links under `/presented/` or `/native/`).
+- SCMP economy feeds (migration `0012`): SCMP Global Economy (`/rss/12/feed`) and SCMP China
+  Economy (`/rss/318421/feed`), both with summaries. They barely overlap with SCMP Business
+  but about half of each is also in the other. A story carried by more than one SCMP feed is
+  stored once (same URL) and stays under whichever source fetched it first, so the per-source
+  chips undercount the later one.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
