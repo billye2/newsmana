@@ -92,6 +92,13 @@
       "when": 1796015819960,
       "tag": "0012_add_scmp_economy_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796049330407,
+      "tag": "0013_add_benzinga_source",
+      "breakpoints": true
     }
   ]
 }

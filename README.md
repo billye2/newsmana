@@ -84,6 +84,9 @@ with the Vercel account).
   but about half of each is also in the other. A story carried by more than one SCMP feed is
   stored once (same URL) and stays under whichever source fetched it first, so the per-source
   chips undercount the later one.
+- Benzinga (migration `0013`): its Top Stories feed (`benzinga.com/feed`), stock and market
+  stories with summaries, 25 entries at a time. The section feeds (`/news/feed`,
+  `/markets/feed`) answer 403.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
