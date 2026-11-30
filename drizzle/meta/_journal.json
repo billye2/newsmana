@@ -99,6 +99,13 @@
       "when": 1796049330407,
       "tag": "0013_add_benzinga_source",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796049547786,
+      "tag": "0014_add_investing_com_sources",
+      "breakpoints": true
     }
   ]
 }

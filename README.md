@@ -87,6 +87,11 @@ with the Vercel account).
 - Benzinga (migration `0013`): its Top Stories feed (`benzinga.com/feed`), stock and market
   stories with summaries, 25 entries at a time. The section feeds (`/news/feed`,
   `/markets/feed`) answer 403.
+- Investing.com (migration `0014`): its Stock Market News (`/rss/news_25.rss`) and Economy News
+  (`/rss/news_14.rss`) feeds, headlines only. Each feed lists only its 10 newest entries, which
+  is about 20 minutes of stock stories and about 4 hours of economy ones, so each poll stores a
+  sample of what was published since the last one (see Known limits). The All News feed
+  (`/rss/news.rss`) turns over in minutes and is left out.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
