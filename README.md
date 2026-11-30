@@ -92,6 +92,8 @@ with the Vercel account).
   is about 20 minutes of stock stories and about 4 hours of economy ones, so each poll stores a
   sample of what was published since the last one (see Known limits). The All News feed
   (`/rss/news.rss`) turns over in minutes and is left out.
+- CnEVPost (migration `0015`): `cnevpost.com/feed/`, China EV industry news with summaries.
+  The feed holds 50 entries covering about 11 days, so nothing rolls out between polls.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
