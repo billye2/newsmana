@@ -113,6 +113,13 @@
       "when": 1796049776837,
       "tag": "0015_add_cnevpost_source",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796050038092,
+      "tag": "0016_add_electrek_source",
+      "breakpoints": true
     }
   ]
 }

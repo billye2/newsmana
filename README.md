@@ -94,6 +94,9 @@ with the Vercel account).
   (`/rss/news.rss`) turns over in minutes and is left out.
 - CnEVPost (migration `0015`): `cnevpost.com/feed/`, China EV industry news with summaries.
   The feed holds 50 entries covering about 11 days, so nothing rolls out between polls.
+- Electrek (migration `0016`): `electrek.co/feed/`, EV, Tesla and clean-energy news with
+  summaries. The feed holds 150 entries covering about two weeks. It includes a daily "Green
+  Deals" shopping post; a negative keyword `"Green Deals"` hides those.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
