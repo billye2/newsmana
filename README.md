@@ -18,7 +18,7 @@ with the Vercel account).
   stored per item), so most posts can be judged and marked read without opening them.
 - Read state is kept on the device (IndexedDB), so a click costs no database query. Pending
   reads are pushed to the server in one batch when the app opens or returns to the foreground,
-  or right away with the "sync N" button, which sits in the pinned menu next to Settings and in the feed header. That button also removes the dimmed (already read) stories from the list; when a background sync got there first it reads "clear N read" and only does the removing. A new browser starts from the
+  or right away with the "sync N" button, which sits in the pinned menu next to Settings and in the feed header. That button also removes the dimmed (already read) stories from the list; when a background sync got there first it reads "clear N read" and only does the removing. Clearing keeps your place: the first unread story on screen stays where it is while the dimmed ones above it go (the scroll is corrected by the height removed, which iPhone Safari does not do by itself). A new browser starts from the
   server's copy; saves are still written to the server immediately.
 - Favorite keywords boost: matches float into a "Matched" group with the term highlighted.
   Negative keywords hide; negative always wins. Hidden items collapse into an expandable
@@ -33,7 +33,7 @@ with the Vercel account).
 - "fetch all now" at the top of Settings first syncs this device's read stories (so ones read by scrolling past leave the list), then polls every enabled source in one go (the same run as
   the cron) and reports how many sources were fetched, how many stories were new, and how many
   failed.
-- Appearance: theme (system/light/dark), text size, thumbnails on/off. Light mode is a cool grey ("Mist", `#eceef1`) with cool-tinted greys, not white or cream; matched stories and highlighted keywords are soft blue there, not yellow. Stored in cookies per
+- Appearance: theme (system/light/dark), text size (14-22px; headlines, summaries and menus all scale with it), thumbnails on/off. Light mode is a cool grey ("Mist", `#eceef1`) with cool-tinted greys, not white or cream; matched stories and highlighted keywords are soft blue there, not yellow. Stored in cookies per
   browser, rendered server-side so there is no flash.
 - Touch grass: a button in Settings locks the timeline and Saved pages for 30 minutes behind a
   countdown. No early unlock; it is a cookie, so it applies to the browser you tapped it in.
@@ -75,6 +75,21 @@ with the Vercel account).
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
   to fetch.
 
+## Known limits
+
+- The cron runs every 12 hours but the feed calls itself stale after 6, so the "headlines may
+  be behind the market" line shows for about half of each cycle unless "fetch all now" is
+  pressed. The 12-hour cadence was chosen to keep Neon compute wakeups down.
+- A feed that lists only its latest few dozen entries can roll over between two runs; a story
+  published and pushed out inside that gap is never stored. Not measured per source.
+- Only identical headlines collapse. The same event reported under different wording by
+  several outlets shows once per outlet (fuzzy matching was declined: it can hide different
+  stories).
+- Tests cover the pure helpers in `src/lib/` (35 tests). Polling, the timeline query, the
+  server actions and the components are untested, and there is no CI: the gates are run by
+  hand before a ship.
+- No service worker: the app is installable but does not work offline.
+
 ## Stack
 
 Next.js 16 (App Router, Server Actions), Tailwind 4, Drizzle ORM on Neon Postgres (Vercel
@@ -87,7 +102,17 @@ Marketplace), `fast-xml-parser`, Vitest. Configured through `vercel.ts` (`@verce
   (first target: antigravity.google/changelog).
 - `src/lib/match.ts` — keyword compile + classify. `src/lib/canonical.ts` — URL dedupe key.
 - `src/lib/poll.ts` — fetch all enabled sources, upsert, prune. `src/lib/queries.ts` — timeline.
-- `src/lib/prefs.ts` — cookie-backed appearance preferences.
+- `src/lib/dedupe.ts` — one story per headline at read time (its SQL twin is `titleKeySql` in
+  `queries.ts`; change both together).
+- `src/lib/reads.ts` — pure read-state helpers and `RETENTION_DAYS`, the one constant behind
+  the timeline cutoff, the ingest skip, the prune and the on-device read window.
+  `src/lib/readStore.ts` — the IndexedDB store behind them and the batched sync.
+- `src/lib/streak.ts` — the opened-stories streak that triggers the auto-block.
+- `src/lib/prefs.ts` — cookie-backed preferences (theme, text size, thumbnails, auto-read,
+  auto-block, the block itself).
+- `src/components/` — `Timeline` and `ItemCard` (the feed), `SyncButton` (pinned menu and feed
+  header), `ReadSync` (background sync on open and on return to the foreground),
+  `FetchAllButton`, `Blocked` (the countdown screen).
 - `src/app/api/cron/poll` — cron entry point, bearer-authenticated with `CRON_SECRET`.
 - `src/db/schema.ts` — `sources`, `items`, `keywords`. `src/db/seed.ts` — idempotent seed.
 
