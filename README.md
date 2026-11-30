@@ -75,6 +75,12 @@ with the Vercel account).
   headlines only; Barchart's `/news/rss` answers an empty 202). Both feeds list only 10-15
   entries, most of them from the last day, so some stories can roll out between two 12-hour
   runs (see Known limits).
+- SCMP Business (migration `0011`): the South China Morning Post's Business feed
+  (`scmp.com/rss/92/feed`), which carries its markets, banking and finance, companies, China
+  business and commodities stories with summaries. SCMP has no separate finance feed. A few
+  entries are sponsored pieces (links under `/presented/` or `/native/`). The economy feeds
+  (`/rss/12/feed` Global Economy, `/rss/318421/feed` China Economy) barely overlap with it and
+  are not added.
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing

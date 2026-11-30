@@ -78,6 +78,13 @@
       "when": 1796015643744,
       "tag": "0010_add_carnewschina_barchart_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796015729954,
+      "tag": "0011_add_scmp_business_source",
+      "breakpoints": true
     }
   ]
 }
