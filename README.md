@@ -70,6 +70,11 @@ with the Vercel account).
 - Reuters Business (migration `0009`): Reuters publishes no feed, so this is a Google News
   search feed of the last day's stories under reuters.com/markets and reuters.com/business,
   with stock quote pages excluded. Headlines only; links pass through news.google.com.
+- CarNewsChina and Barchart (migration `0010`): carnewschina.com's feed (Chinese car industry
+  and EV news, with summaries) and Barchart's authors feed (its own writers' market stories,
+  headlines only; Barchart's `/news/rss` answers an empty 202). Both feeds list only 10-15
+  entries, most of them from the last day, so some stories can roll out between two 12-hour
+  runs (see Known limits).
 - Reddit is off: Reddit stopped serving RSS in November 2026 (every feed answers 404), so
   migration `0001` disabled all Reddit sources and the seed no longer adds any. The fetch code
   (one multireddit request per run, subreddit-page pasting) is still in place but has nothing
