@@ -227,3 +227,7 @@ vercel deploy --prod --yes
 
 Verify with `vercel curl /settings` (bypasses deployment protection) and check every source
 shows "fetched … ago" with no red error line.
+
+## License
+
+MIT, see `LICENSE`.
