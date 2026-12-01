@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { items, keywords, sources } from "@/db/schema";
-import { discoverFeeds, parseSiteInput, previewFeeds, type DiscoverResult, type FeedPreview } from "@/lib/discover";
+import { discoverFeeds, feedKey, parseSiteInput, previewFeeds, type DiscoverResult, type FeedPreview } from "@/lib/discover";
 import { suggestFeeds, SuggestError } from "@/lib/suggest";
 import { fetchText } from "@/lib/fetchers/types";
 import { normaliseTerm } from "@/lib/match";
@@ -278,11 +278,10 @@ export async function findFeeds(input: string): Promise<FoundFeeds> {
   let found: DiscoverResult & { viaModel?: boolean } = await discoverFeeds(input);
   if (!found.feeds.length) found = await findWithModel(input, found.note ?? "Nothing found.");
   if (!found.feeds.length) return { ...found, existing: [] };
-  const rows = await getDb()
-    .select({ url: sources.url })
-    .from(sources)
-    .where(inArray(sources.url, found.feeds.map((f) => f.url)));
-  return { ...found, existing: rows.map((r) => r.url) };
+  // Compared loosely: a source stored as ".../feed" is the same feed as ".../feed/".
+  const rows = await getDb().select({ url: sources.url }).from(sources);
+  const have = new Set(rows.map((r) => feedKey(r.url)));
+  return { ...found, existing: found.feeds.filter((f) => have.has(feedKey(f.url))).map((f) => f.url) };
 }
 
 /** Add one feed picked from `findFeeds` and fetch it at once. Returns a one-line outcome. */
@@ -290,7 +289,8 @@ export async function addFoundSource(url: string, name: string): Promise<string>
   const clean = name.trim().slice(0, 80);
   if (!clean || !parseSiteInput(url)) return "That feed could not be added.";
   const db = getDb();
-  const [dupe] = await db.select({ name: sources.name }).from(sources).where(eq(sources.url, url));
+  const all = await db.select({ name: sources.name, url: sources.url }).from(sources);
+  const dupe = all.find((r) => feedKey(r.url) === feedKey(url));
   if (dupe) return `Already a source, as "${dupe.name}".`;
   const [row] = await db.insert(sources).values({ name: clean, url, kind: "rss" }).returning();
   const result = await pollSource(row);

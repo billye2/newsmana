@@ -36,7 +36,8 @@ with the Vercel account).
   `/index.xml`). Every candidate is fetched and parsed; only real feeds are listed, each with
   its story count, how many are from the last day, three sample headlines and warnings (empty,
   stale, headlines only, or covering less than one 12-hour poll). One tap adds a feed under an
-  editable name and fetches it at once. Sources added this way live in the database only, not
+  editable name and fetches it at once. A feed that is already a source is marked as such,
+  also when the stored address differs only by `www.` or a trailing slash. Sources added this way live in the database only, not
   in a migration.
 - AI lookup: when the plain lookup finds nothing (a misspelled domain, a site name, a name plus
   a topic such as `scmp business`, a feed at an unusual address), Claude Haiku 5.5 is asked
@@ -131,7 +132,7 @@ with the Vercel account).
 - The AI lookup recalls feed addresses from memory; it has no web search. It fixes typos and
   picks sections well, but for a site whose feed sits at an obscure address it may suggest
   nothing that works. Pasting the feed address into the same box always works.
-- Tests cover the pure helpers in `src/lib/` (44 tests). Polling, the timeline query, the
+- Tests cover the pure helpers in `src/lib/` (45 tests). Polling, the timeline query, the
   server actions and the components are untested, and there is no CI: the gates are run by
   hand before a ship.
 - No service worker: the app is installable but does not work offline.

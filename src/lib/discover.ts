@@ -50,6 +50,19 @@ export function parseSiteInput(raw: string): URL | null {
   return u;
 }
 
+/**
+ * Two addresses that reach the same feed compare equal: scheme, "www." and a trailing slash
+ * are ignored ("https://x.com/feed" and "http://www.x.com/feed/"). The query string is kept.
+ */
+export function feedKey(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.toLowerCase().replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}${u.search}`;
+  } catch {
+    return url.trim();
+  }
+}
+
 const decodeAttr = (s: string) => s.replace(/&amp;/g, "&").replace(/&#38;|&#x26;/gi, "&").trim();
 
 /** Feed addresses a page declares in <link rel="alternate" type="application/rss+xml|atom+xml">. */

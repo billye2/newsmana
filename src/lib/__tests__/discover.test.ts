@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidateUrls, feedLinksFromHtml, parseSiteInput, summariseFeed } from "../discover";
+import { candidateUrls, feedKey, feedLinksFromHtml, parseSiteInput, summariseFeed } from "../discover";
 
 describe("parseSiteInput", () => {
   it("accepts a bare domain, a domain with a path and a full URL", () => {
@@ -69,5 +69,13 @@ describe("summariseFeed", () => {
 
   it("falls back to the host when the feed has no title", () => {
     expect(summariseFeed("https://www.x.com/feed/", "", [], now).title).toBe("x.com");
+  });
+});
+
+describe("feedKey", () => {
+  it("ignores scheme, www and a trailing slash, and keeps the query", () => {
+    expect(feedKey("https://stratechery.com/feed")).toBe(feedKey("http://www.Stratechery.com/feed/"));
+    expect(feedKey("https://x.com/rss?a=1")).not.toBe(feedKey("https://x.com/rss?a=2"));
+    expect(feedKey("https://x.com/feed")).not.toBe(feedKey("https://x.com/news/feed"));
   });
 });
