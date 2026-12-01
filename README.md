@@ -8,6 +8,12 @@ Production: https://newsmana.vercel.app (the old address `toolmana.vercel.app` r
 Vercel Authentication on every deployment, sign in
 with the Vercel account).
 
+<p>
+  <img src="docs/screenshots/feed-light.png" alt="The feed in light mode on an iPhone-sized screen" width="260">
+  <img src="docs/screenshots/feed-dark.png" alt="The feed in dark mode" width="260">
+  <img src="docs/screenshots/settings-light.png" alt="The settings page" width="260">
+</p>
+
 ## Run your own
 
 This is built for one reader, with no accounts or sign-up: whoever can open the site can read
