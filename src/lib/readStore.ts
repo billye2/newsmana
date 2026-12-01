@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 import { syncReads } from "@/app/actions";
 import { pendingIds, staleIds, type ReadEntry, type ReadMap } from "./reads";
 
-const DB_NAME = "toolmana";
+const DB_NAME = "newsmana";
 const STORE = "reads";
 const DB_VERSION = 1;
 

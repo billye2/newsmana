@@ -11,7 +11,7 @@ export type RawItem = {
 /** The seam: every source kind implements this. Adding a scraper means adding one Fetcher. */
 export type Fetcher = (source: Source) => Promise<RawItem[]>;
 
-export const USER_AGENT = "toolmana/0.1 (+personal news reader; contact via repo)";
+export const USER_AGENT = "newsmana/1.0 (+personal news reader; contact via repo)";
 
 const ACCEPT = "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.5, */*;q=0.1";
 

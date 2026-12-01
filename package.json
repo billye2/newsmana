@@ -1,6 +1,6 @@
 {
-  "name": "toolmana",
-  "version": "1.4.2",
+  "name": "newsmana",
+  "version": "1.4.3",
   "private": true,
   "scripts": {
     "dev": "next dev",
