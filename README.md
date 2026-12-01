@@ -7,6 +7,24 @@ with a cron that polls every 12 hours.
 Production: https://toolmana.vercel.app (Vercel Authentication on every deployment, sign in
 with the Vercel account).
 
+## Run your own
+
+This is built for one reader, with no accounts or sign-up: whoever can open the site can read
+and change everything. To run a copy for yourself:
+
+1. Fork the repository and create a Vercel project from it.
+2. Add Neon Postgres from the Vercel Marketplace; it sets `DATABASE_URL`. The tables and the
+   starting sources are created by the migrations during the first build.
+3. Add `CRON_SECRET` (any long random string) in the project's environment variables.
+4. Turn on Vercel Authentication (Deployment Protection) for all deployments. This is the only
+   lock on the app.
+5. Optional: add `ANTHROPIC_API_KEY` to turn on the AI half of "find feeds".
+6. Deploy, open `/settings`, and press "fetch all now".
+
+The migrations carry the author's own source list (mostly finance and markets) and keywords.
+Delete what you do not want in Settings and add your own with the "find feeds" box. The cron
+in `vercel.ts` runs every 12 hours; check that your Vercel plan allows that schedule.
+
 ## Features
 
 - Merged timeline across all sources with a source chip filter (collapsed into one pill on
