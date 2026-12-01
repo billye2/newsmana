@@ -1,6 +1,6 @@
 {
   "name": "toolmana",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -15,6 +15,7 @@
     "bump": "node scripts/bump-version.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
     "@neondatabase/serverless": "^1.1.0",
     "drizzle-orm": "^0.45.2",
     "fast-xml-parser": "^5.11.1",

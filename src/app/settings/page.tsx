@@ -16,6 +16,7 @@ import {
   getTheme,
   THEMES,
 } from "@/lib/prefs";
+import { AddByDomain } from "@/components/AddByDomain";
 import { FetchAllButton } from "@/components/FetchAllButton";
 import { timeAgo } from "@/lib/time";
 import { APP_VERSION } from "@/lib/version";
@@ -190,6 +191,10 @@ export default async function Settings() {
 
       <section>
         <h1 className="mb-2 text-lg font-semibold">Sources</h1>
+        <AddByDomain btn={btn} input={input} />
+        <p className="mb-1 text-xs text-zinc-500">
+          Or add a feed address you already know:
+        </p>
         <form
           action={addSource}
           className="mb-3 flex flex-wrap items-center gap-2"

@@ -167,4 +167,12 @@ export function parseFeed(xml: string): RawItem[] {
   throw new Error("Not an RSS or Atom document");
 }
 
+/** The feed's own name (RSS channel title or Atom feed title), or "" when it has none. */
+export function parseFeedTitle(xml: string): string {
+  const doc = parser.parse(xml) as Node;
+  const channel = (doc.rss as Node | undefined)?.channel as Node | undefined;
+  const feed = doc.feed as Node | undefined;
+  return stripHtml(text(channel?.title) || text(feed?.title));
+}
+
 export const fetchRss: Fetcher = async (source) => parseFeed(await fetchText(source.url));

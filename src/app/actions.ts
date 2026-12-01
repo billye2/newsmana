@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { items, keywords, sources } from "@/db/schema";
+import { discoverFeeds, parseSiteInput, previewFeeds, type DiscoverResult, type FeedPreview } from "@/lib/discover";
+import { suggestFeeds, SuggestError } from "@/lib/suggest";
 import { fetchText } from "@/lib/fetchers/types";
 import { normaliseTerm } from "@/lib/match";
 import { pollAll, pollSource } from "@/lib/poll";
@@ -223,6 +225,78 @@ export async function addSource(formData: FormData) {
     .returning();
   await pollSource(row);
   revalidateAll();
+}
+
+export type FoundFeeds = DiscoverResult & {
+  /** Feed addresses that are already sources. */
+  existing: string[];
+  /** True when the model was asked; its one-sentence assumption is in `note`. */
+  viaModel?: boolean;
+};
+
+/**
+ * The fallback when code finds nothing: ask the model which site was meant and where its feeds
+ * are, then check its answer the same way as any other candidate. Never throws.
+ */
+async function findWithModel(input: string, codeNote: string): Promise<DiscoverResult & { viaModel?: boolean }> {
+  let suggestion;
+  try {
+    suggestion = await suggestFeeds(input, codeNote);
+  } catch (err) {
+    if (!(err instanceof SuggestError)) console.error("suggestFeeds failed", err);
+    const why = err instanceof SuggestError ? err.message : "The AI lookup failed.";
+    return { feeds: [], note: `${codeNote} ${why}` };
+  }
+  const feeds: FeedPreview[] = [];
+  const seen = new Set<string>();
+  const keep = (list: FeedPreview[]) => {
+    for (const f of list) {
+      if (seen.has(f.url)) continue;
+      seen.add(f.url);
+      feeds.push(f);
+    }
+  };
+  // The model's addresses first: they answer a named topic. Then whatever the corrected site declares.
+  keep(await previewFeeds(suggestion.feeds.filter((u) => parseSiteInput(u))));
+  const typed = parseSiteInput(input)?.hostname.replace(/^www\./, "");
+  const site = parseSiteInput(suggestion.site);
+  if (site && site.hostname.replace(/^www\./, "") !== typed) keep((await discoverFeeds(suggestion.site)).feeds);
+  const reason = suggestion.reason || "The AI lookup had no suggestion.";
+  return {
+    feeds,
+    note: feeds.length ? reason : `${reason} None of the suggested addresses turned out to be a working feed.`,
+    viaModel: true,
+  };
+}
+
+/**
+ * "Find feeds" on Settings: look a site up by its domain, by code first and with the model
+ * only when code finds nothing. Reads only; nothing is stored.
+ */
+export async function findFeeds(input: string): Promise<FoundFeeds> {
+  if (!input.trim()) return { feeds: [], existing: [] };
+  let found: DiscoverResult & { viaModel?: boolean } = await discoverFeeds(input);
+  if (!found.feeds.length) found = await findWithModel(input, found.note ?? "Nothing found.");
+  if (!found.feeds.length) return { ...found, existing: [] };
+  const rows = await getDb()
+    .select({ url: sources.url })
+    .from(sources)
+    .where(inArray(sources.url, found.feeds.map((f) => f.url)));
+  return { ...found, existing: rows.map((r) => r.url) };
+}
+
+/** Add one feed picked from `findFeeds` and fetch it at once. Returns a one-line outcome. */
+export async function addFoundSource(url: string, name: string): Promise<string> {
+  const clean = name.trim().slice(0, 80);
+  if (!clean || !parseSiteInput(url)) return "That feed could not be added.";
+  const db = getDb();
+  const [dupe] = await db.select({ name: sources.name }).from(sources).where(eq(sources.url, url));
+  if (dupe) return `Already a source, as "${dupe.name}".`;
+  const [row] = await db.insert(sources).values({ name: clean, url, kind: "rss" }).returning();
+  const result = await pollSource(row);
+  revalidateAll();
+  if (result.error) return `Added "${clean}", but the first fetch failed: ${result.error}`;
+  return `Added "${clean}": ${result.inserted} ${result.inserted === 1 ? "story" : "stories"} from the last day.`;
 }
 
 /** Rename a source and/or change its URL. A changed URL is resolved like addSource and re-fetched at once. */

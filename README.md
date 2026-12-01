@@ -30,6 +30,20 @@ with the Vercel account).
 - Settings page: sources (add, rename, change URL, enable/disable, fetch now, delete, last
   error per source) and keywords. Pasting a YouTube channel page or a subreddit page resolves
   to its feed URL.
+- Find feeds by site (Settings, top of Sources): type a domain such as `electrek.co` and the
+  app looks for its feeds. It reads the home page for declared feeds (`<link rel="alternate">`),
+  then tries the usual addresses (`/feed/`, `/rss`, `/rss.xml`, `/atom.xml`, `/feed.xml`,
+  `/index.xml`). Every candidate is fetched and parsed; only real feeds are listed, each with
+  its story count, how many are from the last day, three sample headlines and warnings (empty,
+  stale, headlines only, or covering less than one 12-hour poll). One tap adds a feed under an
+  editable name and fetches it at once. Sources added this way live in the database only, not
+  in a migration.
+- AI lookup: when the plain lookup finds nothing (a misspelled domain, a site name, a name plus
+  a topic such as `scmp business`, a feed at an unusual address), Claude Haiku 5.5 is asked
+  which site was meant and where its feeds are. Its answer is treated as a guess: each address
+  goes through the same fetch-and-parse check, and the line above the results says what it
+  assumed. It needs `ANTHROPIC_API_KEY` in Vercel; without the key the plain lookup still
+  works and the page says the AI lookup is off.
 - "fetch all now" at the top of Settings first syncs this device's read stories (so ones read by scrolling past leave the list), then polls every enabled source in one go (the same run as
   the cron) and reports how many sources were fetched, how many stories were new, and how many
   failed.
@@ -114,7 +128,10 @@ with the Vercel account).
 - Only identical headlines collapse. The same event reported under different wording by
   several outlets shows once per outlet (fuzzy matching was declined: it can hide different
   stories).
-- Tests cover the pure helpers in `src/lib/` (35 tests). Polling, the timeline query, the
+- The AI lookup recalls feed addresses from memory; it has no web search. It fixes typos and
+  picks sections well, but for a site whose feed sits at an obscure address it may suggest
+  nothing that works. Pasting the feed address into the same box always works.
+- Tests cover the pure helpers in `src/lib/` (44 tests). Polling, the timeline query, the
   server actions and the components are untested, and there is no CI: the gates are run by
   hand before a ship.
 - No service worker: the app is installable but does not work offline.
@@ -122,13 +139,15 @@ with the Vercel account).
 ## Stack
 
 Next.js 16 (App Router, Server Actions), Tailwind 4, Drizzle ORM on Neon Postgres (Vercel
-Marketplace), `fast-xml-parser`, Vitest. Configured through `vercel.ts` (`@vercel/config`).
+Marketplace), `fast-xml-parser`, `@anthropic-ai/sdk`, Vitest. Configured through `vercel.ts` (`@vercel/config`).
 
 ## Layout
 
 - `src/lib/fetchers/` — the fetcher seam. `rss.ts` handles RSS 2.0 and Atom including
   hnrss, Reddit and YouTube extensions. `scrape.ts` is a v2 stub for sites with no feed
   (first target: antigravity.google/changelog).
+- `src/lib/discover.ts` — find a site's feeds from its domain and preview each one.
+  `src/lib/suggest.ts` — the Claude Haiku fallback that proposes a domain and feed addresses.
 - `src/lib/match.ts` — keyword compile + classify. `src/lib/canonical.ts` — URL dedupe key.
 - `src/lib/poll.ts` — fetch all enabled sources, upsert, prune. `src/lib/queries.ts` — timeline.
 - `src/lib/dedupe.ts` — one story per headline at read time (its SQL twin is `titleKeySql` in
@@ -141,7 +160,7 @@ Marketplace), `fast-xml-parser`, Vitest. Configured through `vercel.ts` (`@verce
   auto-block, the block itself).
 - `src/components/` — `Timeline` and `ItemCard` (the feed), `SyncButton` (pinned menu and feed
   header), `ReadSync` (background sync on open and on return to the foreground),
-  `FetchAllButton`, `Blocked` (the countdown screen).
+  `FetchAllButton`, `AddByDomain` (find feeds by site), `Blocked` (the countdown screen).
 - `src/app/api/cron/poll` — cron entry point, bearer-authenticated with `CRON_SECRET`.
 - `src/db/schema.ts` — `sources`, `items`, `keywords`. `src/db/seed.ts` — idempotent seed.
 
@@ -151,6 +170,9 @@ Secrets live only in Vercel env (never in local files):
 
 - `DATABASE_URL` — provisioned by the Neon integration.
 - `CRON_SECRET` — Vercel sends it as a bearer token to the cron route.
+- `ANTHROPIC_API_KEY` — optional; turns on the AI half of "find feeds". Add it with
+  `vercel env add ANTHROPIC_API_KEY production` and redeploy. The app calls the Claude API
+  directly (official SDK), not Vercel AI Gateway.
 
 ## Develop
 
