@@ -9,9 +9,9 @@ Vercel Authentication on every deployment, sign in
 with the Vercel account).
 
 <p>
-  <img src="docs/screenshots/feed-light.png" alt="The feed in light mode on an iPhone-sized screen" width="260">
-  <img src="docs/screenshots/feed-dark.png" alt="The feed in dark mode" width="260">
-  <img src="docs/screenshots/settings-light.png" alt="The settings page" width="260">
+  <a href="docs/screenshots/feed-light.png"><img src="docs/screenshots/feed-light.png" alt="The feed in light mode on an iPhone-sized screen" width="260"></a>
+  <a href="docs/screenshots/feed-dark.png"><img src="docs/screenshots/feed-dark.png" alt="The feed in dark mode" width="260"></a>
+  <a href="docs/screenshots/settings-light.png"><img src="docs/screenshots/settings-light.png" alt="The settings page" width="260"></a>
 </p>
 
 ## Run your own
