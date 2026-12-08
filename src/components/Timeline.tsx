@@ -7,6 +7,7 @@ import { applyLocalReads, countBySource, splitByDay } from "@/lib/reads";
 import { olderThan, timeAgo } from "@/lib/time";
 import * as readStore from "@/lib/readStore";
 import { ItemCard } from "./ItemCard";
+import { ListenButton } from "./ListenButton";
 import { SyncButton } from "./SyncButton";
 
 export function Timeline({
@@ -135,6 +136,7 @@ export function Timeline({
               {show === "all" ? "unread only" : "show read"}
             </Link>
             <SyncButton />
+            {visibleIds.length > 0 && <ListenButton stories={[...matchedFresh, ...plainFresh]} />}
             {visibleIds.length > 0 && (
               <button
                 type="button"
