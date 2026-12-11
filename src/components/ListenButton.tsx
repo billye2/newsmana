@@ -6,8 +6,8 @@ import { listenBatch, listenFileName, listenScript } from "@/lib/listen";
 type Status = "idle" | "copied" | "error";
 
 /**
- * Hands the next ten unread stories (headline, then summary) to the share sheet so a read-aloud
- * app can speak them, then reports them through `onSent` so the feed can mark them read. Ten at
+ * Hands the next twenty unread stories (headline, then summary) to the share sheet so a read-aloud
+ * app can speak them, then reports them through `onSent` so the feed can mark them read. Twenty at
  * a time because the whole feed is about two hours of speech. Sent as a .txt file where the
  * browser can share files, otherwise as text, otherwise to the clipboard.
  */

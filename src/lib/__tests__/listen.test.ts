@@ -33,11 +33,11 @@ describe("read-aloud script", () => {
     ).toBe("Two lines.\na b");
   });
 
-  it("hands over ten stories at a time, from the top of the list", () => {
-    const ids = Array.from({ length: 25 }, (_, i) => i);
-    expect(LISTEN_BATCH).toBe(10);
-    expect(listenBatch(ids)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(listenBatch(ids.slice(20))).toEqual([20, 21, 22, 23, 24]);
+  it("hands over twenty stories at a time, from the top of the list", () => {
+    const ids = Array.from({ length: 45 }, (_, i) => i);
+    expect(LISTEN_BATCH).toBe(20);
+    expect(listenBatch(ids)).toEqual(ids.slice(0, 20));
+    expect(listenBatch(ids.slice(40))).toEqual([40, 41, 42, 43, 44]);
     expect(listenBatch([])).toEqual([]);
   });
 

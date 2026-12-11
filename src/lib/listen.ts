@@ -5,8 +5,8 @@
 
 type Story = { title: string; summary: string | null };
 
-/** Stories per hand-off. A full feed runs to about two hours of speech; ten is one sitting. */
-export const LISTEN_BATCH = 10;
+/** Stories per hand-off. A full feed runs to about two hours of speech; twenty is one sitting. */
+export const LISTEN_BATCH = 20;
 
 /** The next stories to hand over: the first `size` in the order given. */
 export function listenBatch<T>(stories: T[], size = LISTEN_BATCH): T[] {
