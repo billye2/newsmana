@@ -41,11 +41,14 @@ in `vercel.ts` runs every 12 hours; check that your Vercel plan allows that sche
   page with a ★ to unsave. That page has no menu link any more; it is still at `/saved`.
 - Each story shows its feed summary in full under the headline (up to the 1,000 characters
   stored per item), so most posts can be judged and marked read without opening them.
-- Listen: a "listen" button in the feed header hands the unread stories in the current view
-  (matched first; each as its headline, then its summary) to the share sheet as a text file
-  named like `newsmana-2026-12-07.txt`, so a read-aloud app such as Speech Central can speak
-  them. Dimmed and hidden stories are left out. Where the browser cannot share files it shares
-  plain text, and without a share sheet it copies the text to the clipboard.
+- Listen: a "listen 10" button in the feed header hands the next ten unread stories in the
+  current view (matched first; each as its headline, then its summary) to the share sheet as a
+  text file named like `newsmana-2026-12-07.txt`, so a read-aloud app such as Speech Central
+  can speak them. Ten at a time because the whole feed is about two hours of speech. Once the
+  share goes through, those ten are marked read and leave the list, so the next tap sends the
+  next ten; closing the share sheet without picking an app marks nothing. Dimmed and hidden
+  stories are left out. Where the browser cannot share files it shares plain text, and without
+  a share sheet it copies the text to the clipboard.
 - Read state is kept on the device (IndexedDB), so a click costs no database query. Pending
   reads are pushed to the server in one batch when the app opens or returns to the foreground,
   or right away with the "sync N" button, which sits in the pinned menu next to Settings and in the feed header. That button also removes the dimmed (already read) stories from the list; when a background sync got there first it reads "clear N read" and only does the removing. Clearing keeps your place: the first unread story on screen stays where it is while the dimmed ones above it go (the scroll is corrected by the height removed, which iPhone Safari does not do by itself). A new browser starts from the
@@ -186,12 +189,12 @@ Marketplace), `fast-xml-parser`, `@anthropic-ai/sdk`, Vitest. Configured through
 - `src/lib/reads.ts` — pure read-state helpers and `RETENTION_DAYS`, the one constant behind
   the timeline cutoff, the ingest skip, the prune and the on-device read window.
   `src/lib/readStore.ts` — the IndexedDB store behind them and the batched sync.
-- `src/lib/listen.ts` — the text handed to a read-aloud app (headline, then summary).
+- `src/lib/listen.ts` — the text handed to a read-aloud app (headline, then summary) and the batch of ten.
 - `src/lib/streak.ts` — the opened-stories streak that triggers the auto-block.
 - `src/lib/prefs.ts` — cookie-backed preferences (theme, text size, thumbnails, auto-read,
   auto-block, the block itself).
 - `src/components/` — `Timeline` and `ItemCard` (the feed), `SyncButton` (pinned menu and feed
-  header), `ListenButton` (shares the unread stories to a read-aloud app), `ReadSync` (background sync on open and on return to the foreground),
+  header), `ListenButton` (shares the next ten unread stories to a read-aloud app), `ReadSync` (background sync on open and on return to the foreground),
   `FetchAllButton`, `AddByDomain` (find feeds by site), `Blocked` (the countdown screen).
 - `src/app/api/cron/poll` — cron entry point, bearer-authenticated with `CRON_SECRET`.
 - `src/db/schema.ts` — `sources`, `items`, `keywords`. `src/db/seed.ts` — idempotent seed.

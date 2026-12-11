@@ -52,10 +52,11 @@ export function Timeline({
     return qs ? `${basePath}?${qs}` : basePath;
   };
 
-  const markAllRead = () => {
-    for (const id of visibleIds) readStore.markRead(id);
+  const markReadNow = (ids: number[]) => {
+    for (const id of ids) readStore.markRead(id);
     void readStore.flush().catch(() => {});
   };
+  const markAllRead = () => markReadNow(visibleIds);
 
   /** Cards split at local midnight on the feed; the Saved page spans months, so no split there. */
   const cards = (list: TimelineItem[]) => {
@@ -136,7 +137,7 @@ export function Timeline({
               {show === "all" ? "unread only" : "show read"}
             </Link>
             <SyncButton />
-            {visibleIds.length > 0 && <ListenButton stories={[...matchedFresh, ...plainFresh]} />}
+            {visibleIds.length > 0 && <ListenButton stories={[...matchedFresh, ...plainFresh]} onSent={markReadNow} />}
             {visibleIds.length > 0 && (
               <button
                 type="button"
